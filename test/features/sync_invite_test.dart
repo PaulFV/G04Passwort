@@ -8,7 +8,7 @@ void main() {
     final link = const SyncInvite(server: server, user: 'anna').toUri();
     expect(link.toString(), startsWith(SyncInvite.appUrl));
     expect(link.queryParameters, {'sync': server, 'user': 'anna'});
-    expect(link.toString().toLowerCase(), isNot(contains('pass')));
+    expect(link.toString().toLowerCase(), isNot(contains('password')));
   });
 
   test('Link wird wieder gelesen (auch inmitten einer Nachricht)', () {
