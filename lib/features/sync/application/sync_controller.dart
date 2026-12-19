@@ -10,6 +10,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../services/sync/sync_engine.dart';
 import '../../../services/sync/sync_transport.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/application/auto_lock_controller.dart';
 import '../../settings/application/settings_controller.dart';
 
 /// What the UI shows about the synchronisation.
@@ -135,7 +136,9 @@ class SyncController extends Notifier<SyncState> {
     if (config == null) return null;
     state = state.copyWith(syncing: true, configured: true, host: config.host);
     try {
-      await _engine.sync(_transport(config), config);
+      await ref
+          .read(autoLockControllerProvider.notifier)
+          .keepUnlocked(() => _engine.sync(_transport(config), config));
       _quietUntil = DateTime.now().add(const Duration(seconds: 2));
       state = state.copyWith(
         syncing: false,
@@ -164,13 +167,17 @@ class SyncController extends Notifier<SyncState> {
       username,
       password,
     );
-    final result = await _engine.connect(
-      transport,
-      url: normalized,
-      username: username,
-      password: password,
-      masterPassword: masterPassword,
-    );
+    final result = await ref
+        .read(autoLockControllerProvider.notifier)
+        .keepUnlocked(
+          () => _engine.connect(
+            transport,
+            url: normalized,
+            username: username,
+            password: password,
+            masterPassword: masterPassword,
+          ),
+        );
     await ref
         .read(settingsControllerProvider.notifier)
         .setSyncProvider('webdav', true);

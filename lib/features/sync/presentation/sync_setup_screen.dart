@@ -93,7 +93,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
             children: [
               Text(
                 tr(
-                  'Container Manager → Projekt → Erstellen → „docker-compose.yml '
+                  'Container Manager › Projekt › Erstellen › „docker-compose.yml '
                   'erstellen“ und diesen Text einfügen.',
                 ),
                 style: dialogContext.text.bodySmall,
@@ -111,7 +111,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                     child: SelectableText(
                       compose,
                       style: const TextStyle(
-                        fontFamily: 'monospace',
+                        fontFamily: 'RobotoMono',
                         fontSize: 11.5,
                         height: 1.35,
                       ),

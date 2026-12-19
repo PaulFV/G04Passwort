@@ -29,7 +29,7 @@ abstract final class SynologySetup {
     String origin = appOrigin,
   }) =>
       '''
-# G04Passwort – Sync-Server (Synology Container Manager → Projekt)
+# G04Passwort – Sync-Server (Synology Container Manager > Projekt)
 # Speichert nur verschlüsselte Daten. Passwort nicht weitergeben.
 services:
   g04sync:

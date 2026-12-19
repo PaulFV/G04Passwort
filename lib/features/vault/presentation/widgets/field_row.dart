@@ -67,7 +67,7 @@ class _FieldRowState extends ConsumerState<FieldRow> {
                       style: context.text.bodyLarge?.copyWith(
                         fontFamily:
                             widget.monospace || (widget.secret && _revealed)
-                            ? 'monospace'
+                            ? 'RobotoMono'
                             : null,
                         letterSpacing: hidden ? 2 : null,
                       ),

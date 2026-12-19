@@ -55,7 +55,7 @@ Synchronisation über Google Drive, OneDrive oder iCloud sowie eine Leak-Prüfun
 
 ## 10. Löschen deiner Daten
 
-Du kannst alle Daten jederzeit selbst löschen: Einstellungen → „Tresor zurücksetzen“, App deinstallieren bzw. in der Web-App die Websitedaten des Browsers löschen.
+Du kannst alle Daten jederzeit selbst löschen: Einstellungen › „Tresor zurücksetzen“, App deinstallieren bzw. in der Web-App die Websitedaten des Browsers löschen.
 
 ## 11. Deine Rechte
 

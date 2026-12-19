@@ -118,7 +118,7 @@ abstract final class PrivacyTextDe {
           'vorher entsprechend ergänzt.',
     ]),
     LegalSection('10. Löschen deiner Daten', [
-      'Du kannst alle Daten jederzeit selbst löschen: Einstellungen → „Tresor '
+      'Du kannst alle Daten jederzeit selbst löschen: Einstellungen › „Tresor '
           'zurücksetzen“, App deinstallieren bzw. in der Web-App die Websitedaten '
           'des Browsers löschen.',
     ]),
@@ -258,7 +258,7 @@ abstract final class PrivacyTextEn {
           'This policy will be updated beforehand.',
     ]),
     LegalSection('10. Deleting your data', [
-      'You can delete all data yourself at any time: Settings → “Reset '
+      'You can delete all data yourself at any time: Settings › “Reset '
           'vault”, uninstall the app, or delete the website data of your '
           'browser for the web app.',
     ]),

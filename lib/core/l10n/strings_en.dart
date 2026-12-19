@@ -873,8 +873,8 @@ const Map<String, String> kEn = {
       'At least 12 characters',
   'Projekt für die Synology':
       'Project for the Synology',
-  'Container Manager → Projekt → Erstellen → „docker-compose.yml erstellen“ und diesen Text einfügen.':
-      'Container Manager → Project → Create → “Create docker-compose.yml” and paste this text.',
+  'Container Manager › Projekt › Erstellen › „docker-compose.yml erstellen“ und diesen Text einfügen.':
+      'Container Manager › Project › Create › “Create docker-compose.yml” and paste this text.',
   'Kopiert':
       'Copied',
   'Synchronisation eingerichtet – {n} Einträge geladen, {m} hochgeladen':
@@ -929,4 +929,8 @@ const Map<String, String> kEn = {
       'OneDrive',
   'iCloud':
       'iCloud',
+  'Roboto Mono (Schriftart)':
+      'Roboto Mono (font)',
+  'Leer':
+      'Space',
 };

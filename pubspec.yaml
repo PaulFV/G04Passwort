@@ -56,6 +56,7 @@ flutter:
     - assets/branding/
     - assets/icons/
     - assets/fonts/OFL.txt
+    - assets/fonts/OFL-RobotoMono.txt
 
   # Bundled locally so the web app never loads fonts from Google servers
   # (no IP transfer to third parties – GDPR).
@@ -73,3 +74,8 @@ flutter:
           weight: 800
         - asset: assets/fonts/Roboto-Black.ttf
           weight: 900
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf
+        - asset: assets/fonts/RobotoMono-Bold.ttf
+          weight: 700

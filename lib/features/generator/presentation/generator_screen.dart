@@ -50,7 +50,7 @@ class GeneratorScreen extends ConsumerWidget {
                       state.password,
                       key: ValueKey(state.password),
                       style: context.text.titleLarge?.copyWith(
-                        fontFamily: 'monospace',
+                        fontFamily: 'RobotoMono',
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -130,7 +130,7 @@ class GeneratorScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(left: 6),
                           child: ChoiceChip(
-                            label: Text(sep == ' ' ? '␣' : sep),
+                            label: Text(sep == ' ' ? tr('Leer') : sep),
                             selected: o.separator == sep,
                             onSelected: (_) => controller.update(
                               (o) => o.copyWith(separator: sep),

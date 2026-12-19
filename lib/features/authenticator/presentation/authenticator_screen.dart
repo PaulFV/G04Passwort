@@ -105,7 +105,7 @@ class _TotpCard extends ConsumerWidget {
                   code?.formatted ?? '––– –––',
                   style: context.text.headlineSmall?.copyWith(
                     color: warn ? AppColors.danger : AppColors.neonBlueLight,
-                    fontFamily: 'monospace',
+                    fontFamily: 'RobotoMono',
                     letterSpacing: 2,
                     shadows: [
                       Shadow(
