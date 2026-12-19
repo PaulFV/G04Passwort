@@ -35,7 +35,8 @@ muss, gib ihn in der FritzBox kurz frei (Schritt 4) und danach wieder zu.
 ## Schritt 2 – Sync-Server als Container
 
 1. In der App: **Mehr → Cloud Sync → Synology / WebDAV**.
-2. Benutzername lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
+2. Im Bereich **„2. Nur für den Besitzer der Synology“** (aufklappen) den
+   Benutzernamen lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
    (oder ein eigenes mit mindestens 12 Zeichen). Das ist das *Server*-Passwort,
    nicht dein Master-Passwort. Notiere es – das zweite Handy braucht es.
 3. **„Projekt für die Synology anzeigen“ → Kopieren.**
@@ -101,6 +102,48 @@ Das Server-Passwort wird beim Start als bcrypt-Hash in die Konfiguration
 geschrieben. Ein `$` im Passwort muss in der Datei als `$$` stehen – die App
 erledigt das automatisch.
 </details>
+
+### Mehrere Personen (optional)
+
+Jede Person bekommt einen **eigenen Zugang und einen eigenen, getrennten
+Tresor** – so vermischen sich die Daten nicht, und jede Person hat ihr eigenes
+Master-Passwort. Alles bleibt Ende-zu-Ende verschlüsselt, auch du als Besitzer
+der Synology kannst die Tresore der anderen nicht lesen.
+
+1. In der App im Bereich **„2. Nur für den Besitzer der Synology“**
+   (aufklappen) unter **Weitere Personen (optional)** auf **Person hinzufügen**
+   tippen. Name anpassen; das Server-Passwort wird automatisch erzeugt.
+2. **„Projekt für die Synology anzeigen“ → Kopieren** und im Container Manager
+   den Inhalt des Projekts `g04sync` ersetzen (Projekt → Aktion → Bearbeiten),
+   dann **neu erstellen**.
+3. Jeder Person Server-Adresse, Benutzername und Server-Passwort geben. Sie
+   trägt das auf ihrem Gerät im Bereich **„1. Dieses Gerät verbinden“** ein
+   (jede Person ihren eigenen Benutzernamen) und legt dort ihren eigenen
+   Tresor an.
+
+**Einladung statt Abtippen:** Bei jeder Person gibt es **„Einladung kopieren“**.
+Das kopiert einen Link mit Server-Adresse und Benutzername (nie mit Passwort)
+in eine kurze Nachricht. Schick sie der Person (z. B. per WhatsApp) und das
+Server-Passwort **getrennt** dazu. Die Person kann den Link
+
+- in der installierten App unter „1. Dieses Gerät verbinden“ ins Feld
+  **„Einladungs-Link einfügen“** einfügen (empfohlen auf dem iPhone), oder
+- im Browser öffnen: nach dem Entsperren landet sie direkt auf dem
+  Verbinden-Bildschirm, Adresse und Name sind ausgefüllt.
+
+Die App verbindet sich nie von allein. Die Person muss das Server-Passwort
+eingeben und auf „Verbinden“ tippen. Auf dem iPhone sind die Daten von Safari
+und der Home-Bildschirm-App getrennt: Lege den Tresor in der App vom
+Home-Bildschirm an und füge den Link dort ein.
+
+Technik: Der Hauptbenutzer (`g04sync`) bleibt im Wurzelordner des Volumes – ein
+bestehender Server behält seinen Tresor. Jede weitere Person bekommt den Ordner
+`/data/users/<name>`; der Hauptbenutzer hat auf `/users/` keinen Zugriff.
+Beim Hinzufügen einer weiteren Person das Projekt immer mit **allen** Personen
+neu erzeugen (die App kennt die Passwörter nicht mehr, sie stehen aber in der
+bisherigen Projektdatei auf der Synology). Eine Person entfernst du, indem du
+sie aus dem Projekt streichst; ihr Ordner bleibt im Volume liegen, bis du ihn
+löschst.
 
 ## Schritt 3 – HTTPS über den Reverse Proxy
 

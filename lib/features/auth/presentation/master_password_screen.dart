@@ -15,6 +15,7 @@ import '../../../widgets/neon_button.dart';
 import '../../../widgets/strength_meter.dart';
 import '../../../widgets/success_dialog.dart';
 import '../../generator/application/generator_controller.dart';
+import '../../settings/application/settings_controller.dart';
 import '../application/auth_controller.dart';
 
 /// Master Passwort – create a new vault ([changeMode] = false) or change
@@ -32,6 +33,7 @@ class MasterPasswordScreen extends ConsumerStatefulWidget {
 class _MasterPasswordScreenState extends ConsumerState<MasterPasswordScreen> {
   final _form = GlobalKey<FormState>();
   final _current = TextEditingController();
+  final _name = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   final _hint = TextEditingController();
@@ -40,11 +42,13 @@ class _MasterPasswordScreenState extends ConsumerState<MasterPasswordScreen> {
   @override
   void initState() {
     super.initState();
+    _name.text = ref.read(settingsControllerProvider).displayName;
     _password.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
+    _name.dispose();
     for (final c in [_current, _password, _confirm, _hint]) {
       c.clear();
       c.dispose();
@@ -87,6 +91,12 @@ class _MasterPasswordScreenState extends ConsumerState<MasterPasswordScreen> {
       );
       if (mounted) context.pop();
     } else {
+      // Saved first: creating the vault leaves this screen.
+      final settings = ref.read(settingsControllerProvider.notifier);
+      await settings.setProfile(
+        name: _name.text,
+        email: ref.read(settingsControllerProvider).email,
+      );
       await controller.createVault(_password.text, hint: _hint.text.trim());
     }
   }
@@ -141,6 +151,20 @@ class _MasterPasswordScreenState extends ConsumerState<MasterPasswordScreen> {
                             isSecret: true,
                             validator: (v) =>
                                 (v ?? '').isEmpty ? tr('Bitte eingeben') : null,
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        if (!widget.changeMode) ...[
+                          AppTextField(
+                            controller: _name,
+                            label: tr('Benutzername'),
+                            hint: tr('z. B. anna'),
+                            icon: Icons.person_outline_rounded,
+                            textInputAction: TextInputAction.next,
+                            validator: (v) =>
+                                (v ?? '').trim().isEmpty
+                                    ? tr('Bitte eingeben')
+                                    : null,
                           ),
                           const SizedBox(height: 14),
                         ],

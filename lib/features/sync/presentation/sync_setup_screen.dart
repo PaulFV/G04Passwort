@@ -15,7 +15,9 @@ import '../../../widgets/common.dart';
 import '../../../widgets/g04_scaffold.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/neon_button.dart';
+import '../../settings/application/settings_controller.dart';
 import '../application/sync_controller.dart';
+import '../sync_invite.dart';
 import '../synology_setup.dart';
 
 /// Connects this device with the sync server (e.g. the user's Synology).
@@ -32,11 +34,74 @@ class SyncSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
+  /// Form of "connect this device" (everybody).
   final _form = GlobalKey<FormState>();
+
+  /// Form of "set up the server" (only the owner of the Synology).
+  final _adminForm = GlobalKey<FormState>();
   final _url = TextEditingController();
-  final _user = TextEditingController(text: 'g04sync');
+  final _user = TextEditingController();
   final _password = TextEditingController();
+  final _adminUser = TextEditingController(text: 'g04sync');
+  final _adminPassword = TextEditingController();
+  final _extras = <_ExtraUser>[];
+  final _inviteText = TextEditingController();
+
+  /// Invitation the web app was opened with (pre-filled, never connected
+  /// automatically).
+  SyncInvite? _invite;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The name entered when the vault was created is the suggested login.
+    _user.text = SynologySetup.suggestUser(
+      ref.read(settingsControllerProvider).displayName,
+    );
+    final invite = SyncInvite.fromLaunch();
+    SyncInvite.consume();
+    if (invite != null) _applyInvite(invite);
+  }
+
+  void _applyInvite(SyncInvite invite) {
+    _invite = invite;
+    _url.text = invite.server;
+    _user.text = invite.user;
+    _password.clear();
+  }
+
+  /// A pasted invitation link (or a message containing one) fills the form.
+  void _onInvitePasted(String text) {
+    final invite = SyncInvite.tryParse(text);
+    if (invite == null) return;
+    setState(() => _applyInvite(invite));
+    _inviteText.clear();
+    context.showSnack(tr('Einladung übernommen'));
+  }
+
+  /// Copies the invitation of [extra] (without the password).
+  Future<void> _copyInvite(_ExtraUser extra) async {
+    final server = _url.text.trim();
+    final name = extra.name.text.trim();
+    try {
+      WebDavTransport.normalizeUrl(server);
+      if (server.isEmpty || !SynologySetup.isValidUser(name)) throw ArgumentError();
+    } on Object {
+      context.showError(
+        tr('Trage zuerst unter „1. Dieses Gerät verbinden“ die Server-Adresse ein.'),
+      );
+      return;
+    }
+    final link = SyncInvite(server: server, user: name).toUri();
+    await _copyText(
+      tr(
+        'Einladung zu G04Passwort für {name}:\n{link}\nDas Server-Passwort '
+        'bekommst du getrennt von mir.',
+        {'name': name, 'link': link},
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -44,19 +109,42 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     _user.dispose();
     _password.clear();
     _password.dispose();
+    _inviteText.dispose();
+    _adminUser.dispose();
+    _adminPassword.clear();
+    _adminPassword.dispose();
+    for (final extra in _extras) {
+      extra.dispose();
+    }
     super.dispose();
   }
 
-  String? _validateUser(String? v) => SynologySetup.validUser.hasMatch(v ?? '')
+  String? _validateUser(String? v) => SynologySetup.isValidUser(v ?? '')
       ? null
       : tr('3–32 Zeichen: Buchstaben, Ziffern, Punkt, Minus, Unterstrich');
+
+  /// Name of an additional person: valid and unique (case-insensitive) among
+  /// all server users of the project.
+  String? _validateExtraName(_ExtraUser self, String? v) {
+    final invalid = _validateUser(v);
+    if (invalid != null) return invalid;
+    final name = v!.trim().toLowerCase();
+    final others = [
+      _adminUser.text.trim(),
+      for (final e in _extras)
+        if (!identical(e, self)) e.name.text.trim(),
+    ];
+    return others.any((o) => o.toLowerCase() == name)
+        ? tr('Dieser Benutzername wird schon verwendet')
+        : null;
+  }
 
   String? _validatePassword(String? v) =>
       (v ?? '').length < 12 ? tr('Mindestens 12 Zeichen') : null;
 
   /// 24 random letters and digits (≈ 143 bit) – easy to paste, no
   /// characters that need escaping in the server configuration.
-  void _generatePassword() {
+  String _randomPassword() {
     const alphabet =
         'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     final bytes = ref.read(cryptoServiceProvider).randomBytes(64);
@@ -67,20 +155,67 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       out.write(alphabet[b % alphabet.length]);
       if (out.length == 24) break;
     }
-    _password.text = out.toString();
+    return out.toString();
+  }
+
+  void _generatePassword() {
+    _adminPassword.text = _randomPassword();
     setState(() {});
   }
 
+  void _addExtra() {
+    if (_extras.length >= SynologySetup.maxExtraUsers) return;
+    var n = _extras.length + 1;
+    final taken = {
+      _adminUser.text.trim().toLowerCase(),
+      for (final e in _extras) e.name.text.trim().toLowerCase(),
+    };
+    while (taken.contains('person$n')) {
+      n++;
+    }
+    setState(() {
+      _extras.add(
+        _ExtraUser(
+          TextEditingController(text: 'person$n'),
+          TextEditingController(text: _randomPassword()),
+        ),
+      );
+    });
+  }
+
+  void _removeExtra(_ExtraUser extra) {
+    setState(() => _extras.remove(extra));
+    // The field of the removed person is still in this frame's widget tree.
+    WidgetsBinding.instance.addPostFrameCallback((_) => extra.dispose());
+  }
+
+  Future<void> _copyPassword(String value) => _copyText(value);
+
+  Future<void> _copyText(String value) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (mounted) context.showSnack(tr('Kopiert'));
+    } on Object {
+      if (mounted) context.showError(kCopyFailed);
+    }
+  }
+
   Future<void> _showCompose() async {
-    if (_validateUser(_user.text) != null ||
-        _validatePassword(_password.text) != null) {
-      _form.currentState?.validate();
+    if (!(_adminForm.currentState?.validate() ?? false)) return;
+    final String compose;
+    try {
+      compose = SynologySetup.compose(
+        username: _adminUser.text.trim(),
+        password: _adminPassword.text,
+        extraUsers: [
+          for (final e in _extras)
+            (username: e.name.text.trim(), password: e.password.text),
+        ],
+      );
+    } on ArgumentError {
+      _adminForm.currentState?.validate();
       return;
     }
-    final compose = SynologySetup.compose(
-      username: _user.text.trim(),
-      password: _password.text,
-    );
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -235,45 +370,120 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     return (result == null || result.isEmpty) ? null : result;
   }
 
+  Widget _extraCard(_ExtraUser extra) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Column(
+        children: [
+          AppTextField(
+            controller: extra.name,
+            label: tr('Benutzername'),
+            icon: Icons.person_outline_rounded,
+            validator: (v) => _validateExtraName(extra, v),
+          ),
+          const SizedBox(height: 10),
+          AppTextField(
+            controller: extra.password,
+            label: tr('Server-Passwort'),
+            icon: Icons.password_rounded,
+            readOnly: true,
+            monospace: true,
+            suffix: IconButton(
+              tooltip: tr('Kopieren'),
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () => _copyPassword(extra.password.text),
+            ),
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.link_rounded, size: 18),
+                label: Text(tr('Einladung kopieren')),
+                onPressed: () => _copyInvite(extra),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(tr('Entfernen')),
+                onPressed: () => _removeExtra(extra),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final muted = context.text.bodySmall?.copyWith(
+      height: 1.45,
+      color: AppColors.textSecondary,
+    );
     return G04Scaffold(
       title: tr('Synology verbinden'),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            SectionHeader(tr('1. Einmalig: Server auf der Synology')),
-            GlassCard(
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          SectionHeader(tr('1. Dieses Gerät verbinden')),
+          Form(
+            key: _form,
+            child: GlassCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
                     tr(
-                      'Lege Benutzername und Server-Passwort fest. Die App '
-                      'erzeugt daraus das Projekt für den Container Manager '
-                      'deiner Synology. Die vollständige Anleitung steht in '
-                      'docs/SYNOLOGY_SYNC.md im Projekt.',
+                      'Gib Server-Adresse, Benutzername und Server-Passwort '
+                      'ein, die du vom Besitzer der Synology bekommen hast. '
+                      'Jede Person hat ihren eigenen Benutzernamen.',
                     ),
-                    style: context.text.bodySmall?.copyWith(
-                      height: 1.45,
-                      color: AppColors.textSecondary,
+                    style: muted,
+                  ),
+                  const SizedBox(height: 14),
+                  if (_invite != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.neonBlueLight),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.mark_email_read_outlined,
+                            color: AppColors.neonBlueLight,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'Einladung für {user} auf {host}. Gib das '
+                                'Server-Passwort ein, das du bekommen hast. '
+                                'Verbinde dich nur, wenn die Einladung von '
+                                'jemandem kommt, dem du vertraust.',
+                                {'user': _invite!.user, 'host': _invite!.host},
+                              ),
+                              style: context.text.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  NeonButton.outline(
-                    label: tr('Projekt für die Synology anzeigen'),
-                    icon: Icons.integration_instructions_outlined,
-                    onPressed: _showCompose,
-                  ),
-                ],
-              ),
-            ),
-            SectionHeader(tr('2. Dieses Gerät verbinden')),
-            GlassCard(
-              child: Column(
-                children: [
+                    const SizedBox(height: 14),
+                  ] else ...[
+                    AppTextField(
+                      controller: _inviteText,
+                      label: tr('Einladungs-Link einfügen (optional)'),
+                      icon: Icons.link_rounded,
+                      keyboardType: TextInputType.url,
+                      onChanged: _onInvitePasted,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   AppTextField(
                     controller: _url,
                     label: tr('Server-Adresse'),
@@ -293,6 +503,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                   AppTextField(
                     controller: _user,
                     label: tr('Benutzername'),
+                    hint: tr('z. B. anna'),
                     icon: Icons.person_outline_rounded,
                     validator: _validateUser,
                   ),
@@ -304,18 +515,12 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                     isSecret: true,
                     validator: _validatePassword,
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                      label: Text(tr('Sicheres Passwort erzeugen')),
-                      onPressed: _generatePassword,
-                    ),
-                  ),
+                  const SizedBox(height: 6),
                   Text(
                     tr(
-                      'Nicht dein Master-Passwort verwenden. Auf jedem Gerät '
-                      'dieselben Server-Zugangsdaten eingeben.',
+                      'Nicht dein Master-Passwort verwenden. Ein weiteres '
+                      'Gerät derselben Person verbindest du mit denselben '
+                      'Server-Zugangsdaten.',
                     ),
                     style: context.text.labelSmall?.copyWith(
                       color: AppColors.textMuted,
@@ -344,9 +549,129 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          SectionHeader(tr('2. Nur für den Besitzer der Synology')),
+          GlassCard(
+            child: Theme(
+              data: context.theme.copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                shape: const Border(),
+                collapsedShape: const Border(),
+                title: Text(
+                  tr('Server auf der Synology einrichten'),
+                  style: context.text.titleSmall,
+                ),
+                subtitle: Text(
+                  tr('Einmalig – und wenn weitere Personen dazukommen'),
+                  style: context.text.labelSmall?.copyWith(
+                    color: AppColors.textMuted,
+                  ),
+                ),
+                children: [
+                  Form(
+                    key: _adminForm,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          tr(
+                            'Lege Benutzername und Server-Passwort für dich '
+                            'fest. Die App erzeugt daraus das Projekt für den '
+                            'Container Manager deiner Synology. Die '
+                            'vollständige Anleitung steht in '
+                            'docs/SYNOLOGY_SYNC.md im Projekt.',
+                          ),
+                          style: muted,
+                        ),
+                        const SizedBox(height: 12),
+                        AppTextField(
+                          controller: _adminUser,
+                          label: tr('Benutzername'),
+                          icon: Icons.person_outline_rounded,
+                          validator: _validateUser,
+                        ),
+                        const SizedBox(height: 12),
+                        AppTextField(
+                          controller: _adminPassword,
+                          label: tr('Server-Passwort'),
+                          icon: Icons.password_rounded,
+                          isSecret: true,
+                          validator: _validatePassword,
+                        ),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            icon: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 18,
+                            ),
+                            label: Text(tr('Sicheres Passwort erzeugen')),
+                            onPressed: _generatePassword,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          tr('Weitere Personen (optional)'),
+                          style: context.text.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          tr(
+                            'Jede Person bekommt einen eigenen Zugang und '
+                            'einen getrennten Tresor. Niemand sieht die Daten '
+                            'der anderen. Gib jeder Person ihren '
+                            'Benutzernamen und ihr Server-Passwort.',
+                          ),
+                          style: muted,
+                        ),
+                        for (final extra in _extras) ...[
+                          const SizedBox(height: 12),
+                          _extraCard(extra),
+                        ],
+                        if (_extras.length < SynologySetup.maxExtraUsers)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              icon: const Icon(
+                                Icons.person_add_alt_1_rounded,
+                                size: 18,
+                              ),
+                              label: Text(tr('Person hinzufügen')),
+                              onPressed: _addExtra,
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        NeonButton.outline(
+                          label: tr('Projekt für die Synology anzeigen'),
+                          icon: Icons.integration_instructions_outlined,
+                          onPressed: _showCompose,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// An additional person of the sync server: user name and generated password.
+class _ExtraUser {
+  _ExtraUser(this.name, this.password);
+
+  final TextEditingController name;
+  final TextEditingController password;
+
+  void dispose() {
+    name.dispose();
+    password.clear();
+    password.dispose();
   }
 }

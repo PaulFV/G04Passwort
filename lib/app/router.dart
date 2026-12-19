@@ -27,6 +27,7 @@ import '../features/settings/presentation/settings_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../features/sync/presentation/cloud_sync_screen.dart';
 import '../features/sync/presentation/sync_setup_screen.dart';
+import '../features/sync/sync_invite.dart';
 import '../features/vault/presentation/history_screen.dart';
 import '../features/vault/presentation/item_detail_screen.dart';
 import '../features/vault/presentation/item_editor_screen.dart';
@@ -90,7 +91,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AuthStatus.locked:
           return target(Routes.login);
         case AuthStatus.unlocked:
-          return Routes.public.contains(loc) ? Routes.dashboard : null;
+          if (!Routes.public.contains(loc)) return null;
+          // Opened with an invitation link: lead to the sync setup first.
+          return SyncInvite.pending ? Routes.syncSetup : Routes.dashboard;
       }
     },
     routes: [
