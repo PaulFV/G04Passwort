@@ -903,6 +903,18 @@ const Map<String, String> kEn = {
       'Each person gets their own login and a separate vault. Nobody can see anyone else’s data. Give each person their user name and server password.',
   'Person hinzufügen':
       'Add person',
+  'Einladung übernommen':
+      'Invitation applied',
+  'Trage zuerst unter „1. Dieses Gerät verbinden“ die Server-Adresse ein.':
+      'First enter the server address under “1. Connect this device”.',
+  'Einladung zu G04Passwort für {name}:\n{link}\nDas Server-Passwort bekommst du getrennt von mir.':
+      'Invitation to G04Passwort for {name}:\n{link}\nI will send you the server password separately.',
+  'Einladung für {user} auf {host}. Gib das Server-Passwort ein, das du bekommen hast. Verbinde dich nur, wenn die Einladung von jemandem kommt, dem du vertraust.':
+      'Invitation for {user} on {host}. Enter the server password you received. Only connect if the invitation comes from someone you trust.',
+  'Einladungs-Link einfügen (optional)':
+      'Paste invitation link (optional)',
+  'Einladung kopieren':
+      'Copy invitation',
   'Projekt für die Synology anzeigen':
       'Show project for the Synology',
   '1. Dieses Gerät verbinden':

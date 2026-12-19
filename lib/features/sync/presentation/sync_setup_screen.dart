@@ -17,6 +17,7 @@ import '../../../widgets/glass_card.dart';
 import '../../../widgets/neon_button.dart';
 import '../../settings/application/settings_controller.dart';
 import '../application/sync_controller.dart';
+import '../sync_invite.dart';
 import '../synology_setup.dart';
 
 /// Connects this device with the sync server (e.g. the user's Synology).
@@ -44,6 +45,11 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   final _adminUser = TextEditingController(text: 'g04sync');
   final _adminPassword = TextEditingController();
   final _extras = <_ExtraUser>[];
+  final _inviteText = TextEditingController();
+
+  /// Invitation the web app was opened with (pre-filled, never connected
+  /// automatically).
+  SyncInvite? _invite;
   bool _busy = false;
 
   @override
@@ -53,6 +59,48 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     _user.text = SynologySetup.suggestUser(
       ref.read(settingsControllerProvider).displayName,
     );
+    final invite = SyncInvite.fromLaunch();
+    SyncInvite.consume();
+    if (invite != null) _applyInvite(invite);
+  }
+
+  void _applyInvite(SyncInvite invite) {
+    _invite = invite;
+    _url.text = invite.server;
+    _user.text = invite.user;
+    _password.clear();
+  }
+
+  /// A pasted invitation link (or a message containing one) fills the form.
+  void _onInvitePasted(String text) {
+    final invite = SyncInvite.tryParse(text);
+    if (invite == null) return;
+    setState(() => _applyInvite(invite));
+    _inviteText.clear();
+    context.showSnack(tr('Einladung übernommen'));
+  }
+
+  /// Copies the invitation of [extra] (without the password).
+  Future<void> _copyInvite(_ExtraUser extra) async {
+    final server = _url.text.trim();
+    final name = extra.name.text.trim();
+    try {
+      WebDavTransport.normalizeUrl(server);
+      if (server.isEmpty || !SynologySetup.isValidUser(name)) throw ArgumentError();
+    } on Object {
+      context.showError(
+        tr('Trage zuerst unter „1. Dieses Gerät verbinden“ die Server-Adresse ein.'),
+      );
+      return;
+    }
+    final link = SyncInvite(server: server, user: name).toUri();
+    await _copyText(
+      tr(
+        'Einladung zu G04Passwort für {name}:\n{link}\nDas Server-Passwort '
+        'bekommst du getrennt von mir.',
+        {'name': name, 'link': link},
+      ),
+    );
   }
 
   @override
@@ -61,6 +109,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     _user.dispose();
     _password.clear();
     _password.dispose();
+    _inviteText.dispose();
     _adminUser.dispose();
     _adminPassword.clear();
     _adminPassword.dispose();
@@ -140,7 +189,9 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => extra.dispose());
   }
 
-  Future<void> _copyPassword(String value) async {
+  Future<void> _copyPassword(String value) => _copyText(value);
+
+  Future<void> _copyText(String value) async {
     try {
       await Clipboard.setData(ClipboardData(text: value));
       if (mounted) context.showSnack(tr('Kopiert'));
@@ -347,13 +398,20 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
               onPressed: () => _copyPassword(extra.password.text),
             ),
           ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              label: Text(tr('Entfernen')),
-              onPressed: () => _removeExtra(extra),
-            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.link_rounded, size: 18),
+                label: Text(tr('Einladung kopieren')),
+                onPressed: () => _copyInvite(extra),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(tr('Entfernen')),
+                onPressed: () => _removeExtra(extra),
+              ),
+            ],
           ),
         ],
       ),
@@ -386,6 +444,46 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                     style: muted,
                   ),
                   const SizedBox(height: 14),
+                  if (_invite != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.neonBlueLight),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.mark_email_read_outlined,
+                            color: AppColors.neonBlueLight,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              tr(
+                                'Einladung für {user} auf {host}. Gib das '
+                                'Server-Passwort ein, das du bekommen hast. '
+                                'Verbinde dich nur, wenn die Einladung von '
+                                'jemandem kommt, dem du vertraust.',
+                                {'user': _invite!.user, 'host': _invite!.host},
+                              ),
+                              style: context.text.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ] else ...[
+                    AppTextField(
+                      controller: _inviteText,
+                      label: tr('Einladungs-Link einfügen (optional)'),
+                      icon: Icons.link_rounded,
+                      keyboardType: TextInputType.url,
+                      onChanged: _onInvitePasted,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   AppTextField(
                     controller: _url,
                     label: tr('Server-Adresse'),

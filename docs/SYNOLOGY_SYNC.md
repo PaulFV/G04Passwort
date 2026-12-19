@@ -121,6 +121,21 @@ der Synology kannst die Tresore der anderen nicht lesen.
    (jede Person ihren eigenen Benutzernamen) und legt dort ihren eigenen
    Tresor an.
 
+**Einladung statt Abtippen:** Bei jeder Person gibt es **„Einladung kopieren“**.
+Das kopiert einen Link mit Server-Adresse und Benutzername (nie mit Passwort)
+in eine kurze Nachricht. Schick sie der Person (z. B. per WhatsApp) und das
+Server-Passwort **getrennt** dazu. Die Person kann den Link
+
+- in der installierten App unter „1. Dieses Gerät verbinden“ ins Feld
+  **„Einladungs-Link einfügen“** einfügen (empfohlen auf dem iPhone), oder
+- im Browser öffnen: nach dem Entsperren landet sie direkt auf dem
+  Verbinden-Bildschirm, Adresse und Name sind ausgefüllt.
+
+Die App verbindet sich nie von allein. Die Person muss das Server-Passwort
+eingeben und auf „Verbinden“ tippen. Auf dem iPhone sind die Daten von Safari
+und der Home-Bildschirm-App getrennt: Lege den Tresor in der App vom
+Home-Bildschirm an und füge den Link dort ein.
+
 Technik: Der Hauptbenutzer (`g04sync`) bleibt im Wurzelordner des Volumes – ein
 bestehender Server behält seinen Tresor. Jede weitere Person bekommt den Ordner
 `/data/users/<name>`; der Hauptbenutzer hat auf `/users/` keinen Zugriff.
