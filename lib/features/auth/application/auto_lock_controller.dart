@@ -35,8 +35,23 @@ class AutoLockController extends Notifier<bool> {
   void onUserActivity() {
     _timer?.cancel();
     final seconds = ref.read(settingsControllerProvider).autoLockSeconds;
-    if (!_unlocked || seconds <= 0) return;
+    if (!_unlocked || seconds <= 0 || _holds > 0) return;
     _timer = Timer(Duration(seconds: seconds), _lock);
+  }
+
+  int _holds = 0;
+
+  /// Keeps the vault unlocked while [work] runs (e.g. a sync that derives
+  /// a key for many seconds); the inactivity timer restarts afterwards.
+  Future<T> keepUnlocked<T>(Future<T> Function() work) async {
+    _holds++;
+    _timer?.cancel();
+    try {
+      return await work();
+    } finally {
+      _holds--;
+      if (_holds == 0) onUserActivity();
+    }
   }
 
   void onLifecycleChanged(AppLifecycleState lifecycle) {

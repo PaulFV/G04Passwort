@@ -11,6 +11,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/auth/application/auto_lock_controller.dart';
 import '../features/settings/application/settings_controller.dart';
+import '../features/sync/application/sync_controller.dart';
 import '../widgets/g04_logo.dart';
 import 'router.dart';
 
@@ -30,6 +31,8 @@ class G04PasswortApp extends ConsumerWidget {
     );
     L10n.use(language);
     Intl.defaultLocale = L10n.intlLocale;
+    // Keeps the automatic cloud sync running while the vault is unlocked.
+    ref.listen(syncControllerProvider, (previous, next) {});
 
     return MaterialApp.router(
       // A new key rebuilds every screen when the language changes.

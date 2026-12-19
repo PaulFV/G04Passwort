@@ -33,6 +33,7 @@ abstract final class Routes {
   static const changeMasterPassword = '/profile/master-password';
   static const backup = '/backup';
   static const sync = '/sync';
+  static const syncSetup = '/sync/setup';
   static const about = '/about';
   static const privacy = '/legal/privacy';
   static const copyright = '/legal/copyright';

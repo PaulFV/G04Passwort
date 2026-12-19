@@ -24,6 +24,10 @@ Future<void> main() async {
       [tr('Roboto (Schriftart)')],
       await rootBundle.loadString('assets/fonts/OFL.txt'),
     );
+    yield LicenseEntryWithLineBreaks(
+      [tr('Roboto Mono (Schriftart)')],
+      await rootBundle.loadString('assets/fonts/OFL-RobotoMono.txt'),
+    );
   });
   await initializeDateFormatting('de_DE');
   await initializeDateFormatting('en_US');

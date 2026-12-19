@@ -26,6 +26,7 @@ import '../features/settings/presentation/design_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/splash/presentation/splash_screen.dart';
 import '../features/sync/presentation/cloud_sync_screen.dart';
+import '../features/sync/presentation/sync_setup_screen.dart';
 import '../features/vault/presentation/history_screen.dart';
 import '../features/vault/presentation/item_detail_screen.dart';
 import '../features/vault/presentation/item_editor_screen.dart';
@@ -177,6 +178,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       page(Routes.backup, (_) => const BackupScreen()),
       page(Routes.sync, (_) => const CloudSyncScreen()),
+      page(Routes.syncSetup, (_) => const SyncSetupScreen()),
       page(Routes.about, (_) => const AboutScreen()),
       page(Routes.privacy, (_) => const LegalScreen()),
       page(

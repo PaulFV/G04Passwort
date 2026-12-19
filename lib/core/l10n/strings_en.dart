@@ -839,4 +839,98 @@ const Map<String, String> kEn = {
       'Certificate',
   'Sonstige':
       'Other',
+  'Deine Daten auf allen Geräten – Ende-zu-Ende verschlüsselt. Der Server sieht nur verschlüsselte Daten.':
+      'Your data on all your devices – end-to-end encrypted. The server only sees encrypted data.',
+  'Eigener Server, z. B. deine Synology – auch unterwegs':
+      'Your own server, e.g. your Synology – also on the go',
+  'So funktioniert es':
+      'How it works',
+  'Einträge, Ordner und Anhänge werden auf dem Gerät mit AES-256-GCM verschlüsselt, bevor sie den Server erreichen.':
+      'Entries, folders and attachments are encrypted on the device with AES-256-GCM before they reach the server.',
+  'Abgleich beim Entsperren, kurz nach jeder Änderung, alle 5 Minuten und beim Zurückkehren in die App.':
+      'Syncs when unlocking, shortly after every change, every 5 minutes and when you return to the app.',
+  'Wurde ein Eintrag auf zwei Geräten geändert, gewinnt die neuere Änderung. Gelöschte Einträge verschwinden überall.':
+      'If an entry was changed on two devices, the newer change wins. Deleted entries disappear everywhere.',
+  'Ein neues Gerät verbindest du einmalig mit dem Master-Passwort deines Tresors.':
+      'You connect a new device once with the master password of your vault.',
+  'Verbunden mit {host}':
+      'Connected to {host}',
+  'Noch nicht synchronisiert':
+      'Not synced yet',
+  'Zuletzt synchronisiert: {time}':
+      'Last synced: {time}',
+  'Synchronisation beenden':
+      'Stop syncing',
+  'Synchronisation beenden?':
+      'Stop syncing?',
+  'Dieses Gerät gleicht dann nicht mehr ab. Deine Einträge bleiben hier und auf dem Server erhalten.':
+      'This device will no longer sync. Your entries stay here and on the server.',
+  'Beenden':
+      'Stop',
+  '3–32 Zeichen: Buchstaben, Ziffern, Punkt, Minus, Unterstrich':
+      '3–32 characters: letters, digits, dot, hyphen, underscore',
+  'Mindestens 12 Zeichen':
+      'At least 12 characters',
+  'Projekt für die Synology':
+      'Project for the Synology',
+  'Container Manager › Projekt › Erstellen › „docker-compose.yml erstellen“ und diesen Text einfügen.':
+      'Container Manager › Project › Create › “Create docker-compose.yml” and paste this text.',
+  'Kopiert':
+      'Copied',
+  'Synchronisation eingerichtet – {n} Einträge geladen, {m} hochgeladen':
+      'Sync set up – {n} entries downloaded, {m} uploaded',
+  'Tresor auf dem Server gefunden':
+      'Vault found on the server',
+  'Gib das Master-Passwort des Tresors ein, der bereits synchronisiert wird (vom ersten Gerät). Das ist nur einmal nötig.':
+      'Enter the master password of the vault that is already being synced (from the first device). This is only needed once.',
+  'Verbinden':
+      'Connect',
+  'Synology verbinden':
+      'Connect Synology',
+  '1. Einmalig: Server auf der Synology':
+      '1. Once: server on the Synology',
+  'Lege Benutzername und Server-Passwort fest. Die App erzeugt daraus das Projekt für den Container Manager deiner Synology. Die vollständige Anleitung steht in docs/SYNOLOGY_SYNC.md im Projekt.':
+      'Choose a user name and server password. The app creates the project for the Container Manager of your Synology from them. The full guide is in docs/SYNOLOGY_SYNC.md in the project.',
+  'Projekt für die Synology anzeigen':
+      'Show project for the Synology',
+  '2. Dieses Gerät verbinden':
+      '2. Connect this device',
+  'Server-Adresse':
+      'Server address',
+  'Server-Passwort':
+      'Server password',
+  'Sicheres Passwort erzeugen':
+      'Generate secure password',
+  'Nicht dein Master-Passwort verwenden. Auf jedem Gerät dieselben Server-Zugangsdaten eingeben.':
+      'Do not use your master password. Enter the same server credentials on every device.',
+  'Verbinde und gleiche ab … beim ersten Mal auf einem neuen Gerät kann das bis zu 30 Sekunden dauern.':
+      'Connecting and syncing … the first time on a new device this can take up to 30 seconds.',
+  'Benutzername oder Passwort für den Server ist falsch.':
+      'Server user name or password is incorrect.',
+  'Server nicht erreichbar. Prüfe Adresse und Internetverbindung und ob der Sync-Dienst auf der Synology läuft.':
+      'Server not reachable. Check the address, the internet connection and whether the sync service is running on the Synology.',
+  'Die Daten wurden gleichzeitig geändert. Bitte erneut versuchen.':
+      'The data was changed at the same time. Please try again.',
+  'Bitte eine gültige Server-Adresse eingeben.':
+      'Please enter a valid server address.',
+  'Der Server hat die Anfrage abgelehnt.':
+      'The server rejected the request.',
+  'Auf dem Server liegt bereits ein Tresor.':
+      'There is already a vault on the server.',
+  'Die Sync-Datei auf dem Server ist beschädigt.':
+      'The sync file on the server is damaged.',
+  'Die Daten auf dem Server gehören zu einem anderen Tresor. Bitte die Synchronisation neu einrichten.':
+      'The data on the server belongs to another vault. Please set up the sync again.',
+  'Synology / WebDAV':
+      'Synology / WebDAV',
+  'Google Drive':
+      'Google Drive',
+  'OneDrive':
+      'OneDrive',
+  'iCloud':
+      'iCloud',
+  'Roboto Mono (Schriftart)':
+      'Roboto Mono (font)',
+  'Leer':
+      'Space',
 };

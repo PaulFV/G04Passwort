@@ -1,74 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
-import '../../../core/l10n/l10n.dart';
+import '../../../app/routes.dart';
 import '../../../core/di/providers.dart';
-import '../../../core/errors/vault_exceptions.dart';
 import '../../../core/extensions/context_x.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../services/sync/cloud_sync.dart';
 import '../../../widgets/common.dart';
 import '../../../widgets/feature_icon.dart';
 import '../../../widgets/g04_scaffold.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/neon_button.dart';
-import '../../settings/application/settings_controller.dart';
+import '../application/sync_controller.dart';
 
 /// Cloud-Synchronisation (design screen 13).
 ///
-/// Zero-knowledge architecture: only the encrypted backup is exchanged.
-/// Providers are prepared behind [CloudSyncProvider]; until a provider is
-/// implemented, enabling it shows a "coming soon" message.
-class CloudSyncScreen extends ConsumerStatefulWidget {
+/// Zero knowledge: only encrypted data leaves the device. Working provider:
+/// own server via WebDAV (e.g. Synology); the big clouds are prepared.
+class CloudSyncScreen extends ConsumerWidget {
   const CloudSyncScreen({super.key});
 
   @override
-  ConsumerState<CloudSyncScreen> createState() => _CloudSyncScreenState();
-}
-
-class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
-  SyncStatus _status = SyncStatus.idle;
-
-  Future<void> _toggle(CloudSyncProvider p, bool enable) async {
-    final settings = ref.read(settingsControllerProvider.notifier);
-    if (!enable) {
-      await p.disconnect();
-      await settings.setSyncProvider(p.id, false);
-      return;
-    }
-    try {
-      await p.connect();
-      await settings.setSyncProvider(p.id, true);
-    } on FeatureNotAvailableException catch (e) {
-      if (mounted) context.showSnack(e.message, icon: Icons.schedule_rounded);
-    }
-  }
-
-  Future<void> _syncNow() async {
-    final enabled = ref
-        .read(settingsControllerProvider)
-        .syncProviders
-        .entries
-        .where((e) => e.value)
-        .map((e) => e.key);
-    setState(() => _status = SyncStatus.syncing);
-    try {
-      final count = await ref.read(syncServiceProvider).syncNow(enabled);
-      setState(
-        () =>
-            _status = count == 0 ? SyncStatus.unavailable : SyncStatus.success,
-      );
-    } on Object {
-      setState(() => _status = SyncStatus.error);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncControllerProvider);
     final providers = ref.watch(cloudSyncProvidersProvider);
-    final enabled = ref.watch(
-      settingsControllerProvider.select((s) => s.syncProviders),
-    );
 
     return G04Scaffold(
       title: tr('Cloud-Synchronisation'),
@@ -86,8 +43,10 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  tr('Ihre Daten sicher in der Cloud – Ende-zu-Ende verschlüsselt. '
-      'Der Anbieter sieht nur verschlüsselte Daten.'),
+                  tr(
+                    'Deine Daten auf allen Geräten – Ende-zu-Ende verschlüsselt. '
+                    'Der Server sieht nur verschlüsselte Daten.',
+                  ),
                   textAlign: TextAlign.center,
                   style: context.text.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
@@ -96,41 +55,179 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
               ],
             ),
           ),
-          SectionHeader(tr('Anbieter')),
-          for (final p in providers)
-            GlassTile(
-              icon: p.icon,
-              title: p.name,
-              subtitle: p.isAvailable ? null : tr('In Vorbereitung'),
-              trailing: Switch(
-                value: enabled[p.id] ?? false,
-                onChanged: (v) => _toggle(p, v),
+          if (sync.configured)
+            _StatusCard(sync: sync)
+          else ...[
+            SectionHeader(tr('Anbieter')),
+            for (final p in providers)
+              GlassTile(
+                icon: p.icon,
+                title: p.name,
+                subtitle: p.isAvailable
+                    ? tr('Eigener Server, z. B. deine Synology – auch unterwegs')
+                    : tr('In Vorbereitung'),
+                onTap: p.isAvailable
+                    ? () => context.push(Routes.syncSetup)
+                    : null,
               ),
-            ),
-          const SizedBox(height: 16),
-          NeonButton(
-            label: tr('Jetzt synchronisieren'),
-            icon: Icons.sync_rounded,
-            loading: _status == SyncStatus.syncing,
-            onPressed: _syncNow,
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: Text(
-              switch (_status) {
-                SyncStatus.success => tr('Synchronisation erfolgreich'),
-                SyncStatus.error => tr('Synchronisation fehlgeschlagen'),
-                SyncStatus.unavailable => tr('Kein aktiver Anbieter verfügbar'),
-                _ => '',
-              },
-              style: context.text.bodySmall?.copyWith(
-                color: _status == SyncStatus.success
-                    ? AppColors.success
-                    : AppColors.textMuted,
-              ),
+          ],
+          SectionHeader(tr('So funktioniert es')),
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in [
+                  tr(
+                    'Einträge, Ordner und Anhänge werden auf dem Gerät mit '
+                    'AES-256-GCM verschlüsselt, bevor sie den Server erreichen.',
+                  ),
+                  tr(
+                    'Abgleich beim Entsperren, kurz nach jeder Änderung, alle '
+                    '5 Minuten und beim Zurückkehren in die App.',
+                  ),
+                  tr(
+                    'Wurde ein Eintrag auf zwei Geräten geändert, gewinnt die '
+                    'neuere Änderung. Gelöschte Einträge verschwinden überall.',
+                  ),
+                  tr(
+                    'Ein neues Gerät verbindest du einmalig mit dem '
+                    'Master-Passwort deines Tresors.',
+                  ),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2, right: 10),
+                          child: Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 18,
+                            color: AppColors.neonBlueLight,
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: context.text.bodySmall?.copyWith(
+                              height: 1.45,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatusCard extends ConsumerWidget {
+  const _StatusCard({required this.sync});
+
+  final SyncState sync;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = sync.lastSync;
+    final ok = sync.error == null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  ok ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  color: ok ? AppColors.success : AppColors.danger,
+                  size: 30,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Verbunden mit {host}', {'host': sync.host ?? ''}),
+                        style: context.text.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        last == null
+                            ? tr('Noch nicht synchronisiert')
+                            : tr('Zuletzt synchronisiert: {time}', {
+                                'time': DateFormat.yMd(
+                                  L10n.intlLocale,
+                                ).add_Hm().format(last),
+                              }),
+                        style: context.text.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (!ok) ...[
+              const SizedBox(height: 10),
+              Text(
+                sync.error!,
+                style: context.text.bodySmall?.copyWith(
+                  color: AppColors.danger,
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            NeonButton(
+              label: tr('Jetzt synchronisieren'),
+              icon: Icons.sync_rounded,
+              loading: sync.syncing,
+              onPressed: () async {
+                final error = await ref
+                    .read(syncControllerProvider.notifier)
+                    .syncNow();
+                if (!context.mounted) return;
+                if (error == null) {
+                  context.showSnack(
+                    tr('Synchronisation erfolgreich'),
+                    icon: Icons.cloud_done_rounded,
+                  );
+                } else {
+                  context.showError(error);
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              icon: const Icon(Icons.link_off_rounded),
+              label: Text(tr('Synchronisation beenden')),
+              onPressed: () async {
+                final yes = await context.confirm(
+                  title: tr('Synchronisation beenden?'),
+                  message: tr(
+                    'Dieses Gerät gleicht dann nicht mehr ab. Deine Einträge '
+                    'bleiben hier und auf dem Server erhalten.',
+                  ),
+                  confirmLabel: tr('Beenden'),
+                );
+                if (yes) {
+                  await ref.read(syncControllerProvider.notifier).disconnect();
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
