@@ -891,6 +891,14 @@ const Map<String, String> kEn = {
       '1. Once: server on the Synology',
   'Lege Benutzername und Server-Passwort fest. Die App erzeugt daraus das Projekt für den Container Manager deiner Synology. Die vollständige Anleitung steht in docs/SYNOLOGY_SYNC.md im Projekt.':
       'Choose a user name and server password. The app creates the project for the Container Manager of your Synology from them. The full guide is in docs/SYNOLOGY_SYNC.md in the project.',
+  'Dieser Benutzername wird schon verwendet':
+      'This user name is already in use',
+  'Weitere Personen (optional)':
+      'More people (optional)',
+  'Jede Person bekommt einen eigenen Zugang und einen getrennten Tresor. Niemand sieht die Daten der anderen. Gib jeder Person ihren Benutzernamen und ihr Server-Passwort.':
+      'Each person gets their own login and a separate vault. Nobody can see anyone else’s data. Give each person their user name and server password.',
+  'Person hinzufügen':
+      'Add person',
   'Projekt für die Synology anzeigen':
       'Show project for the Synology',
   '2. Dieses Gerät verbinden':

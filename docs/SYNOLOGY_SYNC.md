@@ -102,6 +102,31 @@ geschrieben. Ein `$` im Passwort muss in der Datei als `$$` stehen – die App
 erledigt das automatisch.
 </details>
 
+### Mehrere Personen (optional)
+
+Jede Person bekommt einen **eigenen Zugang und einen eigenen, getrennten
+Tresor** – so vermischen sich die Daten nicht, und jede Person hat ihr eigenes
+Master-Passwort. Alles bleibt Ende-zu-Ende verschlüsselt, auch du als Besitzer
+der Synology kannst die Tresore der anderen nicht lesen.
+
+1. In der App unter **Weitere Personen (optional)** auf **Person hinzufügen**
+   tippen. Name anpassen; das Server-Passwort wird automatisch erzeugt.
+2. **„Projekt für die Synology anzeigen“ → Kopieren** und im Container Manager
+   den Inhalt des Projekts `g04sync` ersetzen (Projekt → Aktion → Bearbeiten),
+   dann **neu erstellen**.
+3. Jeder Person Benutzername und Server-Passwort geben. Sie trägt auf ihrem
+   Gerät Server-Adresse, Benutzername und Passwort ein (Schritt „Dieses Gerät
+   verbinden“) und legt dort ihren eigenen Tresor an.
+
+Technik: Der Hauptbenutzer (`g04sync`) bleibt im Wurzelordner des Volumes – ein
+bestehender Server behält seinen Tresor. Jede weitere Person bekommt den Ordner
+`/data/users/<name>`; der Hauptbenutzer hat auf `/users/` keinen Zugriff.
+Beim Hinzufügen einer weiteren Person das Projekt immer mit **allen** Personen
+neu erzeugen (die App kennt die Passwörter nicht mehr, sie stehen aber in der
+bisherigen Projektdatei auf der Synology). Eine Person entfernst du, indem du
+sie aus dem Projekt streichst; ihr Ordner bleibt im Volume liegen, bis du ihn
+löschst.
+
 ## Schritt 3 – HTTPS über den Reverse Proxy
 
 1. **Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy → Erstellen**

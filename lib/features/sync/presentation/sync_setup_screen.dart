@@ -36,6 +36,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   final _url = TextEditingController();
   final _user = TextEditingController(text: 'g04sync');
   final _password = TextEditingController();
+  final _extras = <_ExtraUser>[];
   bool _busy = false;
 
   @override
@@ -44,19 +45,38 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     _user.dispose();
     _password.clear();
     _password.dispose();
+    for (final extra in _extras) {
+      extra.dispose();
+    }
     super.dispose();
   }
 
-  String? _validateUser(String? v) => SynologySetup.validUser.hasMatch(v ?? '')
+  String? _validateUser(String? v) => SynologySetup.isValidUser(v ?? '')
       ? null
       : tr('3–32 Zeichen: Buchstaben, Ziffern, Punkt, Minus, Unterstrich');
+
+  /// Name of an additional person: valid and unique (case-insensitive) among
+  /// all server users of the project.
+  String? _validateExtraName(_ExtraUser self, String? v) {
+    final invalid = _validateUser(v);
+    if (invalid != null) return invalid;
+    final name = v!.trim().toLowerCase();
+    final others = [
+      _user.text.trim(),
+      for (final e in _extras)
+        if (!identical(e, self)) e.name.text.trim(),
+    ];
+    return others.any((o) => o.toLowerCase() == name)
+        ? tr('Dieser Benutzername wird schon verwendet')
+        : null;
+  }
 
   String? _validatePassword(String? v) =>
       (v ?? '').length < 12 ? tr('Mindestens 12 Zeichen') : null;
 
   /// 24 random letters and digits (≈ 143 bit) – easy to paste, no
   /// characters that need escaping in the server configuration.
-  void _generatePassword() {
+  String _randomPassword() {
     const alphabet =
         'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     final bytes = ref.read(cryptoServiceProvider).randomBytes(64);
@@ -67,20 +87,72 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       out.write(alphabet[b % alphabet.length]);
       if (out.length == 24) break;
     }
-    _password.text = out.toString();
+    return out.toString();
+  }
+
+  void _generatePassword() {
+    _password.text = _randomPassword();
     setState(() {});
   }
 
+  void _addExtra() {
+    if (_extras.length >= SynologySetup.maxExtraUsers) return;
+    var n = _extras.length + 1;
+    final taken = {
+      _user.text.trim().toLowerCase(),
+      for (final e in _extras) e.name.text.trim().toLowerCase(),
+    };
+    while (taken.contains('person$n')) {
+      n++;
+    }
+    setState(() {
+      _extras.add(
+        _ExtraUser(
+          TextEditingController(text: 'person$n'),
+          TextEditingController(text: _randomPassword()),
+        ),
+      );
+    });
+  }
+
+  void _removeExtra(_ExtraUser extra) {
+    setState(() => _extras.remove(extra));
+    extra.dispose();
+  }
+
+  Future<void> _copyPassword(String value) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: value));
+      if (mounted) context.showSnack(tr('Kopiert'));
+    } on Object {
+      if (mounted) context.showError(kCopyFailed);
+    }
+  }
+
   Future<void> _showCompose() async {
-    if (_validateUser(_user.text) != null ||
-        _validatePassword(_password.text) != null) {
+    // Only the server fields count here – the address is needed later.
+    final serverFieldsValid =
+        _validateUser(_user.text) == null &&
+        _validatePassword(_password.text) == null &&
+        _extras.every((e) => _validateExtraName(e, e.name.text) == null);
+    if (!serverFieldsValid) {
       _form.currentState?.validate();
       return;
     }
-    final compose = SynologySetup.compose(
-      username: _user.text.trim(),
-      password: _password.text,
-    );
+    final String compose;
+    try {
+      compose = SynologySetup.compose(
+        username: _user.text.trim(),
+        password: _password.text,
+        extraUsers: [
+          for (final e in _extras)
+            (username: e.name.text.trim(), password: e.password.text),
+        ],
+      );
+    } on ArgumentError {
+      _form.currentState?.validate();
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -235,6 +307,47 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     return (result == null || result.isEmpty) ? null : result;
   }
 
+  Widget _extraCard(_ExtraUser extra) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 6, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.glassBorder),
+      ),
+      child: Column(
+        children: [
+          AppTextField(
+            controller: extra.name,
+            label: tr('Benutzername'),
+            icon: Icons.person_outline_rounded,
+            validator: (v) => _validateExtraName(extra, v),
+          ),
+          const SizedBox(height: 10),
+          AppTextField(
+            controller: extra.password,
+            label: tr('Server-Passwort'),
+            icon: Icons.password_rounded,
+            readOnly: true,
+            monospace: true,
+            suffix: IconButton(
+              tooltip: tr('Kopieren'),
+              icon: const Icon(Icons.copy_rounded),
+              onPressed: () => _copyPassword(extra.password.text),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: Text(tr('Entfernen')),
+              onPressed: () => _removeExtra(extra),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return G04Scaffold(
@@ -261,7 +374,38 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                       color: AppColors.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
+                  Text(
+                    tr('Weitere Personen (optional)'),
+                    style: context.text.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    tr(
+                      'Jede Person bekommt einen eigenen Zugang und einen '
+                      'getrennten Tresor. Niemand sieht die Daten der anderen. '
+                      'Gib jeder Person ihren Benutzernamen und ihr '
+                      'Server-Passwort.',
+                    ),
+                    style: context.text.bodySmall?.copyWith(
+                      height: 1.45,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  for (final extra in _extras) ...[
+                    const SizedBox(height: 12),
+                    _extraCard(extra),
+                  ],
+                  if (_extras.length < SynologySetup.maxExtraUsers)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                        label: Text(tr('Person hinzufügen')),
+                        onPressed: _addExtra,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
                   NeonButton.outline(
                     label: tr('Projekt für die Synology anzeigen'),
                     icon: Icons.integration_instructions_outlined,
@@ -348,5 +492,19 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
         ),
       ),
     );
+  }
+}
+
+/// An additional person of the sync server: user name and generated password.
+class _ExtraUser {
+  _ExtraUser(this.name, this.password);
+
+  final TextEditingController name;
+  final TextEditingController password;
+
+  void dispose() {
+    name.dispose();
+    password.clear();
+    password.dispose();
   }
 }
