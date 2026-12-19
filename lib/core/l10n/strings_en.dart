@@ -887,10 +887,14 @@ const Map<String, String> kEn = {
       'Connect',
   'Synology verbinden':
       'Connect Synology',
-  '1. Einmalig: Server auf der Synology':
-      '1. Once: server on the Synology',
-  'Lege Benutzername und Server-Passwort fest. Die App erzeugt daraus das Projekt für den Container Manager deiner Synology. Die vollständige Anleitung steht in docs/SYNOLOGY_SYNC.md im Projekt.':
-      'Choose a user name and server password. The app creates the project for the Container Manager of your Synology from them. The full guide is in docs/SYNOLOGY_SYNC.md in the project.',
+  '2. Nur für den Besitzer der Synology':
+      '2. Only for the owner of the Synology',
+  'Server auf der Synology einrichten':
+      'Set up the server on the Synology',
+  'Einmalig – und wenn weitere Personen dazukommen':
+      'Once – and whenever more people join',
+  'Lege Benutzername und Server-Passwort für dich fest. Die App erzeugt daraus das Projekt für den Container Manager deiner Synology. Die vollständige Anleitung steht in docs/SYNOLOGY_SYNC.md im Projekt.':
+      'Choose a user name and server password for yourself. The app creates the project for the Container Manager of your Synology from them. The full guide is in docs/SYNOLOGY_SYNC.md in the project.',
   'Dieser Benutzername wird schon verwendet':
       'This user name is already in use',
   'Weitere Personen (optional)':
@@ -901,16 +905,20 @@ const Map<String, String> kEn = {
       'Add person',
   'Projekt für die Synology anzeigen':
       'Show project for the Synology',
-  '2. Dieses Gerät verbinden':
-      '2. Connect this device',
+  '1. Dieses Gerät verbinden':
+      '1. Connect this device',
+  'Gib Server-Adresse, Benutzername und Server-Passwort ein, die du vom Besitzer der Synology bekommen hast. Jede Person hat ihren eigenen Benutzernamen.':
+      'Enter the server address, user name and server password you got from the owner of the Synology. Every person has their own user name.',
+  'z. B. anna':
+      'e.g. anna',
   'Server-Adresse':
       'Server address',
   'Server-Passwort':
       'Server password',
   'Sicheres Passwort erzeugen':
       'Generate secure password',
-  'Nicht dein Master-Passwort verwenden. Auf jedem Gerät dieselben Server-Zugangsdaten eingeben.':
-      'Do not use your master password. Enter the same server credentials on every device.',
+  'Nicht dein Master-Passwort verwenden. Ein weiteres Gerät derselben Person verbindest du mit denselben Server-Zugangsdaten.':
+      'Do not use your master password. Connect another device of the same person with the same server credentials.',
   'Verbinde und gleiche ab … beim ersten Mal auf einem neuen Gerät kann das bis zu 30 Sekunden dauern.':
       'Connecting and syncing … the first time on a new device this can take up to 30 seconds.',
   'Benutzername oder Passwort für den Server ist falsch.':

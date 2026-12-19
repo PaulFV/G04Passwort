@@ -35,7 +35,8 @@ muss, gib ihn in der FritzBox kurz frei (Schritt 4) und danach wieder zu.
 ## Schritt 2 – Sync-Server als Container
 
 1. In der App: **Mehr → Cloud Sync → Synology / WebDAV**.
-2. Benutzername lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
+2. Im Bereich **„2. Nur für den Besitzer der Synology“** (aufklappen) den
+   Benutzernamen lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
    (oder ein eigenes mit mindestens 12 Zeichen). Das ist das *Server*-Passwort,
    nicht dein Master-Passwort. Notiere es – das zweite Handy braucht es.
 3. **„Projekt für die Synology anzeigen“ → Kopieren.**
@@ -109,14 +110,16 @@ Tresor** – so vermischen sich die Daten nicht, und jede Person hat ihr eigenes
 Master-Passwort. Alles bleibt Ende-zu-Ende verschlüsselt, auch du als Besitzer
 der Synology kannst die Tresore der anderen nicht lesen.
 
-1. In der App unter **Weitere Personen (optional)** auf **Person hinzufügen**
+1. In der App im Bereich **„2. Nur für den Besitzer der Synology“**
+   (aufklappen) unter **Weitere Personen (optional)** auf **Person hinzufügen**
    tippen. Name anpassen; das Server-Passwort wird automatisch erzeugt.
 2. **„Projekt für die Synology anzeigen“ → Kopieren** und im Container Manager
    den Inhalt des Projekts `g04sync` ersetzen (Projekt → Aktion → Bearbeiten),
    dann **neu erstellen**.
-3. Jeder Person Benutzername und Server-Passwort geben. Sie trägt auf ihrem
-   Gerät Server-Adresse, Benutzername und Passwort ein (Schritt „Dieses Gerät
-   verbinden“) und legt dort ihren eigenen Tresor an.
+3. Jeder Person Server-Adresse, Benutzername und Server-Passwort geben. Sie
+   trägt das auf ihrem Gerät im Bereich **„1. Dieses Gerät verbinden“** ein
+   (jede Person ihren eigenen Benutzernamen) und legt dort ihren eigenen
+   Tresor an.
 
 Technik: Der Hauptbenutzer (`g04sync`) bleibt im Wurzelordner des Volumes – ein
 bestehender Server behält seinen Tresor. Jede weitere Person bekommt den Ordner
