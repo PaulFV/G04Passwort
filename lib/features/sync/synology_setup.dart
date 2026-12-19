@@ -23,6 +23,19 @@ abstract final class SynologySetup {
   static bool isValidUser(String name) =>
       validUser.hasMatch(name) && RegExp(r'[A-Za-z0-9]').hasMatch(name);
 
+  /// A server user name derived from the name of the person (lower case,
+  /// spaces become dots, other invalid characters are dropped). Empty when
+  /// nothing usable remains.
+  static String suggestUser(String name) {
+    final cleaned = name
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), '.')
+        .replaceAll(RegExp(r'[^a-z0-9._-]'), '');
+    final cut = cleaned.length > 32 ? cleaned.substring(0, 32) : cleaned;
+    return isValidUser(cut) ? cut : '';
+  }
+
   /// Most additional people one server can hold in the generated project.
   static const maxExtraUsers = 8;
 

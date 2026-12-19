@@ -15,6 +15,7 @@ import '../../../widgets/common.dart';
 import '../../../widgets/g04_scaffold.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/neon_button.dart';
+import '../../settings/application/settings_controller.dart';
 import '../application/sync_controller.dart';
 import '../synology_setup.dart';
 
@@ -44,6 +45,15 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   final _adminPassword = TextEditingController();
   final _extras = <_ExtraUser>[];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The name entered when the vault was created is the suggested login.
+    _user.text = SynologySetup.suggestUser(
+      ref.read(settingsControllerProvider).displayName,
+    );
+  }
 
   @override
   void dispose() {

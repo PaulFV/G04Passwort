@@ -88,6 +88,15 @@ void main() {
       );
     });
 
+    test('Benutzername wird aus dem Namen der Person vorgeschlagen', () {
+      expect(SynologySetup.suggestUser('Anna'), 'anna');
+      expect(SynologySetup.suggestUser('  Anna Maria '), 'anna.maria');
+      expect(SynologySetup.suggestUser('Jürgen'), 'jrgen');
+      expect(SynologySetup.suggestUser('Jo'), '');
+      expect(SynologySetup.suggestUser('日本語'), '');
+      expect(SynologySetup.suggestUser('x' * 40), hasLength(32));
+    });
+
     test('Benutzernamen: nur erlaubte Zeichen, mindestens ein Buchstabe', () {
       expect(SynologySetup.isValidUser('anna'), isTrue);
       expect(SynologySetup.isValidUser('a.b-c_1'), isTrue);
