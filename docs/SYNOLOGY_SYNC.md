@@ -1,0 +1,159 @@
+# G04Passwort über die eigene Synology synchronisieren
+
+Mit dieser Anleitung gleichen zwei oder mehr Geräte (z. B. zwei iPhones mit der
+Web-App) ihren Tresor über deine Synology ab – zu Hause und unterwegs.
+
+**Sicherheit in Kürze**
+
+- Auf der Synology liegen nur Daten, die schon auf dem Handy mit AES-256-GCM
+  verschlüsselt wurden. Ohne dein Master-Passwort kann niemand etwas damit
+  anfangen – auch nicht die Synology.
+- Die Web-App läuft auf `https://paulfv.github.io`. Browser erlauben ihr nur den
+  Zugriff auf Server, die das ausdrücklich freigeben (CORS). Der WebDAV-Dienst
+  aus dem Synology-Paketzentrum kann das nicht. Deshalb läuft ein kleiner,
+  fertiger WebDAV-Server ([hacdias/webdav](https://github.com/hacdias/webdav))
+  als Container, der nur Anfragen von der G04Passwort-App annimmt.
+- Von außen erreichbar ist nur dieser Sync-Dienst über HTTPS (Port 443) – nicht
+  die DSM-Oberfläche.
+
+Getestet für DSM 7.2 (z. B. DS916+). Benötigt das Paket **Container Manager**.
+
+---
+
+## Schritt 1 – Adresse für unterwegs (DDNS)
+
+1. **Systemsteuerung → Externer Zugriff → DDNS → Hinzufügen**
+2. Dienstanbieter **Synology**, Hostname z. B. `paul-g04` → ergibt
+   `paul-g04.synology.me`.
+3. „Zertifikat von Let's Encrypt erhalten“ anhaken (falls angeboten) → **OK**.
+
+Falls kein Zertifikat erstellt wurde: **Systemsteuerung → Sicherheit →
+Zertifikat → Hinzufügen → Neues Zertifikat → Von Let's Encrypt** mit dem
+Domainnamen `paul-g04.synology.me`. Meldet DSM, dass Port 80 erreichbar sein
+muss, gib ihn in der FritzBox kurz frei (Schritt 4) und danach wieder zu.
+
+## Schritt 2 – Sync-Server als Container
+
+1. In der App: **Mehr → Cloud Sync → Synology / WebDAV**.
+2. Benutzername lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
+   (oder ein eigenes mit mindestens 12 Zeichen). Das ist das *Server*-Passwort,
+   nicht dein Master-Passwort. Notiere es – das zweite Handy braucht es.
+3. **„Projekt für die Synology anzeigen“ → Kopieren.**
+4. Auf der Synology: **Paketzentrum → Container Manager** installieren.
+5. **Container Manager → Projekt → Erstellen**
+   - Projektname: `g04sync`
+   - Pfad: z. B. `/docker/g04sync` (Ordner anlegen lassen)
+   - Quelle: **„docker-compose.yml erstellen“** → kopierten Text einfügen
+   - **Weiter** → **Fertig**. Das Image wird geladen und der Container startet.
+
+Der Container lauscht nur auf der Synology selbst (`127.0.0.1:6065`). Die Daten
+liegen im Docker-Volume `g04sync-data`.
+
+<details>
+<summary>So sieht das erzeugte Projekt aus</summary>
+
+```yaml
+services:
+  g04sync:
+    image: ghcr.io/hacdias/webdav:v6
+    container_name: g04sync
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6065:6065"
+    volumes:
+      - g04sync-data:/data
+    environment:
+      SYNC_USER: 'g04sync'
+      SYNC_PASSWORD: '<dein Server-Passwort>'
+      SYNC_ORIGIN: 'https://paulfv.github.io'
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        HASH="$$(printf '%s\n' "$$SYNC_PASSWORD" | webdav bcrypt)"
+        CFG=/tmp/webdav.yml
+        touch "$$CFG" 2>/dev/null || CFG=/data/.webdav.yml
+        cat > "$$CFG" <<EOF
+        address: 0.0.0.0
+        port: 6065
+        directory: /data
+        behind_proxy: true
+        permissions: CRUD
+        users:
+          - username: "$$SYNC_USER"
+            password: "{bcrypt}$$HASH"
+        cors:
+          enabled: true
+          credentials: true
+          allowed_origins:
+            - "$$SYNC_ORIGIN"
+          exposed_headers:
+            - ETag
+        EOF
+        exec webdav -c "$$CFG"
+
+volumes:
+  g04sync-data:
+```
+
+Das Server-Passwort wird beim Start als bcrypt-Hash in die Konfiguration
+geschrieben. Ein `$` im Passwort muss in der Datei als `$$` stehen – die App
+erledigt das automatisch.
+</details>
+
+## Schritt 3 – HTTPS über den Reverse Proxy
+
+1. **Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy → Erstellen**
+2. Beschreibung: `G04Passwort Sync`
+3. **Quelle:** Protokoll `HTTPS`, Hostname `paul-g04.synology.me`, Port `443`
+4. **Ziel:** Protokoll `HTTP`, Hostname `localhost`, Port `6065`
+5. Speichern.
+6. **Systemsteuerung → Sicherheit → Zertifikat → Einstellungen**: beim Dienst
+   `paul-g04.synology.me` (Reverse Proxy) das Let's-Encrypt-Zertifikat wählen.
+
+Test im Browser: `https://paul-g04.synology.me/__webdav__/health` zeigt `OK`.
+
+## Schritt 4 – FritzBox: Port 443 freigeben
+
+**Internet → Freigaben → Portfreigaben → Gerät für Freigaben hinzufügen** →
+Synology auswählen → **Neue Freigabe → Portfreigabe**: HTTPS, Port 443 an
+Port 443 der Synology. Speichern.
+
+> Hast du einen Anschluss ohne eigene IPv4-Adresse (DS-Lite, oft bei Kabel/
+> Glasfaser), funktioniert die Freigabe nur über IPv6. Dann in DSM bei DDNS
+> „IPv6“ aktivieren und in der FritzBox die Freigabe für IPv6 einschalten.
+
+## Schritt 5 – Handys verbinden
+
+**Erstes Handy** (das mit deinen Einträgen):
+Mehr → Cloud Sync → Synology / WebDAV → Server-Adresse
+`https://paul-g04.synology.me`, Benutzername und Server-Passwort → **Verbinden**.
+
+**Zweites Handy:** Web-App öffnen, eigenen Tresor anlegen (beliebiges
+Master-Passwort), dann ebenso verbinden. Die App findet den Tresor auf dem
+Server und fragt **einmal nach dem Master-Passwort des ersten Handys**. Danach
+sind die Einträge da und alles gleicht sich automatisch ab:
+
+- beim Entsperren, wenige Sekunden nach jeder Änderung, alle 5 Minuten und
+  beim Zurückkehren in die App,
+- bei Änderungen am selben Eintrag gewinnt die neuere,
+- gelöschte Einträge verschwinden auf allen Geräten.
+
+## Fehlersuche
+
+| Meldung | Ursache |
+|---|---|
+| „Server nicht erreichbar …“ | Adresse falsch, Container läuft nicht, Reverse Proxy/Zertifikat fehlt, Portfreigabe fehlt. Test: `…/__webdav__/health` im Browser. |
+| „Benutzername oder Passwort für den Server ist falsch.“ | Server-Zugangsdaten stimmen nicht mit dem Projekt überein. |
+| „Das Master-Passwort ist falsch.“ | Beim zweiten Gerät das Master-Passwort des *ersten* Geräts eingeben. Wurde es dort geändert, gilt das neue. |
+| „… gehören zu einem anderen Tresor“ | Auf dem Server liegt ein anderer Tresor. Ordner `G04Passwort` im Volume löschen oder Synchronisation neu einrichten. |
+
+## Datenformat (für Interessierte)
+
+`G04Passwort/vault.json` enthält pro Eintrag und Ordner nur die Kennung, den
+Änderungszeitpunkt, ein Lösch-Kennzeichen und den mit dem Sync-Schlüssel
+verschlüsselten Inhalt. Anhänge liegen verschlüsselt unter
+`G04Passwort/files/<id>.bin`. Der zufällige Sync-Schlüssel ist mit dem
+Tresor-Schlüssel eines Geräts verschlüsselt, dessen (mit dem Master-Passwort
+geschützter) Schlüsselkopf daneben liegt – genau wie bei einem Backup.
