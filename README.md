@@ -45,7 +45,7 @@ Die App verwaltet Zugangsdaten zu Websites und Portalen, aber auch zu **Geräten
 | 🛡️ **Screenshot-Schutz** | Android `FLAG_SECURE` und Privacy-Shield in der App-Übersicht auf allen Plattformen |
 | 💾 **Backup** | Verschlüsseltes Backup (`.g04vault`), Wiederherstellung mit Zusammenführung |
 | ⇄ **Import/Export** | CSV-Import aus Bitwarden, 1Password, KeePass, Chrome, Edge, Firefox und LastPass; CSV-Export |
-| ☁️ **Cloud Sync** | Zero-Knowledge-Sync-Architektur (Google Drive, OneDrive, iCloud, WebDAV vorbereitet) |
+| ☁️ **Cloud Sync** | Ende-zu-Ende verschlüsselter Abgleich zwischen Geräten über den eigenen Server (WebDAV, z. B. Synology – Anleitung: [docs/SYNOLOGY_SYNC.md](docs/SYNOLOGY_SYNC.md)); Google Drive, OneDrive, iCloud vorbereitet |
 | 🎨 **Design** | Material 3, Dark/Light, 6 Akzentfarben, 11 Hintergründe, Glassmorphism, Lottie-Animationen, responsiv mit Navigation Rail auf Tablet und Desktop |
 
 ### Handy, Tablet & Desktop
@@ -185,7 +185,8 @@ lib/
 - [x] Backup, CSV-Import und -Export
 - [x] Sync-Architektur (Provider-Interface)
 - [ ] Android Autofill Service und iOS Credential Provider (Auto-Save)
-- [ ] Cloud-Provider: Google Drive, OneDrive, iCloud, WebDAV/Nextcloud
+- [x] Synchronisation über eigenen WebDAV-Server (Synology), auch unterwegs
+- [ ] Cloud-Provider: Google Drive, OneDrive, iCloud
 - [ ] Leak-Check über Have I Been Pwned (k-Anonymität)
 - [ ] QR-Code-Scanner für 2FA und WLAN-QR-Codes
 - [ ] Passkeys (FIDO2/WebAuthn)
