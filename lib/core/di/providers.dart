@@ -16,6 +16,8 @@ import '../../services/screen_protection_service.dart';
 import '../../services/secure_storage_service.dart';
 import '../../services/security_audit_service.dart';
 import '../../services/sync/cloud_sync.dart';
+import '../../services/sync/sync_engine.dart';
+import '../../services/sync/sync_transport.dart';
 import '../../services/totp_service.dart';
 
 /// Dependency injection graph of G04Passwort.
@@ -111,19 +113,25 @@ final importExportServiceProvider = Provider<ImportExportService>(
 );
 
 final cloudSyncProvidersProvider = Provider<List<CloudSyncProvider>>(
-  (ref) => const [
-    GoogleDriveSyncProvider(),
-    OneDriveSyncProvider(),
-    ICloudSyncProvider(),
-    WebDavSyncProvider(),
-  ],
+  (ref) => kCloudSyncProviders,
 );
 
-final syncServiceProvider = Provider<SyncService>((ref) {
-  final io = ref.watch(importExportServiceProvider);
-  return SyncService(
-    providers: ref.watch(cloudSyncProvidersProvider),
-    createSnapshot: io.createEncryptedBackup,
-    mergeSnapshot: io.mergeSnapshot,
-  );
-});
+final syncEngineProvider = Provider<SyncEngine>(
+  (ref) => SyncEngine(
+    database: ref.watch(databaseProvider),
+    crypto: ref.watch(cryptoServiceProvider),
+    auth: ref.watch(authRepositoryProvider),
+    vault: ref.watch(vaultRepositoryProvider),
+  ),
+);
+
+/// Creates the WebDAV connection for a sync configuration.
+final syncTransportFactoryProvider =
+    Provider<SyncTransport Function(String url, String user, String password)>(
+      (ref) =>
+          (url, user, password) => WebDavTransport(
+            baseUrl: url,
+            username: user,
+            password: password,
+          ),
+    );

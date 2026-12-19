@@ -9,6 +9,7 @@ import '../core/constants/app_constants.dart';
 import '../core/errors/vault_exceptions.dart';
 import '../database/app_database.dart';
 import '../models/item_category.dart';
+import '../models/sync_tombstones.dart';
 import '../models/vault_item.dart';
 import '../models/vault_item_type.dart';
 import '../services/crypto/crypto_service.dart';
@@ -36,6 +37,24 @@ abstract interface class VaultRepository {
 
   Future<void> delete(String id);
   Future<void> toggleFavorite(String id);
+
+  // --- Cloud sync -----------------------------------------------------------
+
+  /// Deletions not yet known to other devices.
+  Future<SyncTombstones> readTombstones();
+
+  /// Removes an item that was deleted on another device at [at] (no new
+  /// deletion time is recorded).
+  Future<void> applyRemoteItemDelete(String id, DateTime at);
+
+  /// Removes a folder that was deleted on another device at [at].
+  Future<void> applyRemoteFolderDelete(String id, DateTime at);
+
+  /// Stores a folder exactly as given (keeps its change time).
+  Future<void> putFolder(VaultFolder folder);
+
+  /// Whether the encrypted content of attachment [id] exists locally.
+  Future<bool> hasAttachment(String id);
 
   Future<VaultFolder> saveFolder(String name, {String? id});
   Future<void> deleteFolder(String id);
@@ -217,20 +236,84 @@ class VaultRepositoryImpl implements VaultRepository {
 
   @override
   Future<void> delete(String id) async {
+    await _removeItem(id);
+    await _addTombstone(items: true, id: id, at: DateTime.now());
+    _emit();
+  }
+
+  Future<void> _removeItem(String id) async {
     final item = _items[id];
     for (final file in item?.document?.attachments ?? const <AttachmentRef>[]) {
       await deleteAttachment(file.id);
     }
     await _db.deleteRow(AppDatabase.tableItems, id);
     _items.remove(id);
+  }
+
+  static const _tombstonesKey = 'sync_tombstones';
+
+  @override
+  Future<SyncTombstones> readTombstones() async =>
+      SyncTombstones.decode(await _db.readMeta(_tombstonesKey));
+
+  Future<void> _addTombstone({
+    required bool items,
+    required String id,
+    required DateTime at,
+  }) async {
+    final t = await readTombstones();
+    (items ? t.items : t.folders)[id] = at.millisecondsSinceEpoch;
+    await _db.writeMeta(_tombstonesKey, t.encode());
+  }
+
+  @override
+  Future<void> applyRemoteItemDelete(String id, DateTime at) async {
+    await _removeItem(id);
+    await _addTombstone(items: true, id: id, at: at);
     _emit();
   }
+
+  @override
+  Future<void> applyRemoteFolderDelete(String id, DateTime at) async {
+    await _db.deleteRow(AppDatabase.tableFolders, id);
+    _folders.remove(id);
+    await _addTombstone(items: false, id: id, at: at);
+    // Items keep their change time: the other device sends its versions.
+    final affected = _items.values.where((i) => i.folderId == id).toList();
+    await saveAll([for (final i in affected) i.copyWith(clearFolder: true)]);
+    _emit();
+  }
+
+  @override
+  Future<void> putFolder(VaultFolder folder) async {
+    await _db.upsert(AppDatabase.tableFolders, await _encryptFolder(folder));
+    _folders[folder.id] = folder;
+    _emit();
+  }
+
+  Future<EncryptedRow> _encryptFolder(VaultFolder folder) async =>
+      EncryptedRow(
+        id: folder.id,
+        payload: await _crypto.encryptJson(
+          folder.toJson(),
+          _auth.requireKey(),
+          aad: _folderAad(folder.id),
+        ),
+        updatedAt: folder.updatedAt,
+      );
+
+  @override
+  Future<bool> hasAttachment(String id) async =>
+      (await _db.readOne(AppDatabase.tableAttachments, id)) != null;
 
   @override
   Future<void> toggleFavorite(String id) async {
     final item = _items[id];
     if (item == null) return;
-    final updated = item.copyWith(favorite: !item.favorite);
+    final updated = item.copyWith(
+      favorite: !item.favorite,
+      updatedAt: DateTime.now(),
+    );
     await _db.upsert(AppDatabase.tableItems, await _encryptItem(updated));
     _items[id] = updated;
     _emit();
@@ -243,18 +326,7 @@ class VaultRepositoryImpl implements VaultRepository {
       name: name.trim(),
       updatedAt: DateTime.now(),
     );
-    await _db.upsert(
-      AppDatabase.tableFolders,
-      EncryptedRow(
-        id: folder.id,
-        payload: await _crypto.encryptJson(
-          folder.toJson(),
-          _auth.requireKey(),
-          aad: _folderAad(folder.id),
-        ),
-        updatedAt: folder.updatedAt,
-      ),
-    );
+    await _db.upsert(AppDatabase.tableFolders, await _encryptFolder(folder));
     _folders[folder.id] = folder;
     _emit();
     return folder;
@@ -262,11 +334,16 @@ class VaultRepositoryImpl implements VaultRepository {
 
   @override
   Future<void> deleteFolder(String id) async {
+    final now = DateTime.now();
     await _db.deleteRow(AppDatabase.tableFolders, id);
     _folders.remove(id);
-    // Items of the folder are kept and simply un-assigned.
+    await _addTombstone(items: false, id: id, at: now);
+    // Items of the folder are kept and simply un-assigned (a new change
+    // time, so other devices pick it up).
     final affected = _items.values.where((i) => i.folderId == id).toList();
-    await saveAll([for (final i in affected) i.copyWith(clearFolder: true)]);
+    await saveAll([
+      for (final i in affected) i.copyWith(clearFolder: true, updatedAt: now),
+    ]);
     _emit();
   }
 

@@ -11,6 +11,9 @@ import 'package:g04passwort/models/item_category.dart';
 import 'package:g04passwort/models/password_strength.dart';
 import 'package:g04passwort/models/vault_item.dart';
 import 'package:g04passwort/models/vault_item_type.dart';
+import 'package:g04passwort/services/sync/cloud_sync.dart';
+import 'package:g04passwort/services/sync/sync_engine.dart';
+import 'package:g04passwort/services/sync/sync_transport.dart';
 import 'package:g04passwort/widgets/feature_icon.dart';
 
 /// `tr('…' '…')` with one or more adjacent string literals.
@@ -69,6 +72,11 @@ void main() {
       const DataIntegrityException().messageDe,
       const InvalidBackupException().messageDe,
       const FeatureNotAvailableException('x').messageDe,
+      const SyncAuthException().messageDe,
+      const SyncNetworkException().messageDe,
+      const SyncConflictException().messageDe,
+      const SyncNeedsPasswordException().messageDe,
+      for (final p in kCloudSyncProviders) p.name,
     ];
     expect(keys.where((k) => !kEn.containsKey(k)), isEmpty);
   });

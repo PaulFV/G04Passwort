@@ -91,11 +91,6 @@ class ImportExportService {
     }
   }
 
-  /// Merges a snapshot of the *same* vault (cloud sync) using the current
-  /// in-memory vault key – no password prompt needed.
-  Future<ImportResult> mergeSnapshot(Uint8List bytes) =>
-      _restore(_decodeBackup(bytes), _auth.requireKey());
-
   Map<String, dynamic> _decodeBackup(Uint8List bytes) {
     final Map<String, dynamic> json;
     try {

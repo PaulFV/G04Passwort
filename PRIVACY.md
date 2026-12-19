@@ -43,16 +43,22 @@ Kopierte Passwörter werden nach der eingestellten Zeit automatisch aus der Zwis
 
 Backups (.g04vault), CSV-Import und -Export sowie Dokument-Anhänge werden nur auf dein ausdrückliches Kommando lokal gelesen bzw. gespeichert. Ein verschlüsseltes Backup kann nur mit deinem Master-Passwort geöffnet werden. Ein CSV-Export ist unverschlüsselt – bewahre ihn sicher auf und lösche ihn nach Gebrauch.
 
-## 8. Geplante Funktionen
+## 8. Synchronisation über deinen eigenen Server
 
-Cloud-Synchronisation (z. B. Google Drive, OneDrive, iCloud, WebDAV) und eine Leak-Prüfung sind vorbereitet, aber noch nicht aktiv. Sie werden nur nach deiner ausdrücklichen Aktivierung genutzt; dabei würden ausschließlich verschlüsselte Daten übertragen. Diese Erklärung wird vorher entsprechend ergänzt.
+Nur wenn du sie einrichtest, gleicht die App deinen Tresor über einen von dir angegebenen WebDAV-Server ab, z. B. deine eigene Synology. Übertragen werden ausschließlich auf deinem Gerät verschlüsselte Einträge, Ordner und Anhänge (AES-256-GCM), technische Angaben wie Kennungen und Änderungszeitpunkte sowie der mit deinem Master-Passwort geschützte Schlüssel. Der Server kann die Inhalte nicht lesen.
 
-## 9. Löschen deiner Daten
+Die Zugangsdaten zum Server werden verschlüsselt auf deinem Gerät gespeichert. Für den Betrieb des Servers bist du selbst verantwortlich; PaulFV erhält dabei keine Daten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Du kannst die Synchronisation jederzeit unter Cloud-Synchronisation beenden und die Daten auf dem Server löschen.
+
+## 9. Geplante Funktionen
+
+Synchronisation über Google Drive, OneDrive oder iCloud sowie eine Leak-Prüfung sind vorbereitet, aber noch nicht aktiv. Sie werden nur nach deiner ausdrücklichen Aktivierung genutzt; dabei würden ausschließlich verschlüsselte Daten übertragen. Diese Erklärung wird vorher entsprechend ergänzt.
+
+## 10. Löschen deiner Daten
 
 Du kannst alle Daten jederzeit selbst löschen: Einstellungen → „Tresor zurücksetzen“, App deinstallieren bzw. in der Web-App die Websitedaten des Browsers löschen.
 
-## 10. Deine Rechte
+## 11. Deine Rechte
 
 Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Da PaulFV keine personenbezogenen Daten von dir speichert, liegen alle Daten ausschließlich in deiner Hand. Für Daten in Server-Logs von GitHub wende dich an GitHub.
 
-*Stand: 4. November 2026*
+*Stand: 19. Dezember 2026*

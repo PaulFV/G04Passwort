@@ -95,19 +95,34 @@ abstract final class PrivacyTextDe {
           'werden. Ein CSV-Export ist unverschlüsselt – bewahre ihn sicher auf und '
           'lösche ihn nach Gebrauch.',
     ]),
-    LegalSection('8. Geplante Funktionen', [
-      'Cloud-Synchronisation (z. B. Google Drive, OneDrive, iCloud, WebDAV) und '
-          'eine Leak-Prüfung sind vorbereitet, aber noch nicht aktiv. Sie werden '
-          'nur nach deiner ausdrücklichen Aktivierung genutzt; dabei würden '
+    LegalSection('8. Synchronisation über deinen eigenen Server', [
+      'Nur wenn du sie einrichtest, gleicht die App deinen Tresor über einen '
+          'von dir angegebenen WebDAV-Server ab, z. B. deine eigene Synology. '
+          'Übertragen werden ausschließlich auf deinem Gerät verschlüsselte '
+          'Einträge, Ordner und Anhänge (AES-256-GCM), technische Angaben wie '
+          'Kennungen und Änderungszeitpunkte sowie der mit deinem '
+          'Master-Passwort geschützte Schlüssel. Der Server kann die Inhalte '
+          'nicht lesen.',
+      'Die Zugangsdaten zum Server werden verschlüsselt auf deinem Gerät '
+          'gespeichert. Für den Betrieb des Servers bist du selbst verantwortlich; '
+          '${AppConstants.owner} erhält dabei keine Daten. Rechtsgrundlage ist '
+          'Art. 6 Abs. 1 lit. b DSGVO. Du kannst die Synchronisation jederzeit '
+          'unter Cloud-Synchronisation beenden und die Daten auf dem Server '
+          'löschen.',
+    ]),
+    LegalSection('9. Geplante Funktionen', [
+      'Synchronisation über Google Drive, OneDrive oder iCloud sowie eine '
+          'Leak-Prüfung sind vorbereitet, aber noch nicht aktiv. Sie werden nur '
+          'nach deiner ausdrücklichen Aktivierung genutzt; dabei würden '
           'ausschließlich verschlüsselte Daten übertragen. Diese Erklärung wird '
           'vorher entsprechend ergänzt.',
     ]),
-    LegalSection('9. Löschen deiner Daten', [
+    LegalSection('10. Löschen deiner Daten', [
       'Du kannst alle Daten jederzeit selbst löschen: Einstellungen → „Tresor '
           'zurücksetzen“, App deinstallieren bzw. in der Web-App die Websitedaten '
           'des Browsers löschen.',
     ]),
-    LegalSection('10. Deine Rechte', [
+    LegalSection('11. Deine Rechte', [
       'Du hast nach der DSGVO das Recht auf Auskunft, Berichtigung, Löschung, '
           'Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch '
           'sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde. Da '
@@ -223,18 +238,31 @@ abstract final class PrivacyTextEn {
           'password. A CSV export is not encrypted – keep it safe and delete '
           'it after use.',
     ]),
-    LegalSection('8. Planned features', [
-      'Cloud synchronisation (e.g. Google Drive, OneDrive, iCloud, WebDAV) '
-          'and a breach check are prepared but not yet active. They will only '
-          'be used after you explicitly enable them; only encrypted data would '
-          'be transmitted. This policy will be updated beforehand.',
+    LegalSection('8. Synchronisation via your own server', [
+      'Only if you set it up, the app syncs your vault through a WebDAV '
+          'server you specify, e.g. your own Synology. Only entries, folders '
+          'and attachments encrypted on your device (AES-256-GCM), technical '
+          'data such as ids and modification times, and the key protected by '
+          'your master password are transmitted. The server cannot read the '
+          'content.',
+      'The server credentials are stored encrypted on your device. You are '
+          'responsible for operating the server; ${AppConstants.owner} '
+          'receives no data. Legal basis is Art. 6(1)(b) GDPR. You can stop '
+          'the sync at any time under Cloud sync and delete the data on the '
+          'server.',
     ]),
-    LegalSection('9. Deleting your data', [
+    LegalSection('9. Planned features', [
+      'Sync via Google Drive, OneDrive or iCloud and a breach check are '
+          'prepared but not yet active. They will only be used after you '
+          'explicitly enable them; only encrypted data would be transmitted. '
+          'This policy will be updated beforehand.',
+    ]),
+    LegalSection('10. Deleting your data', [
       'You can delete all data yourself at any time: Settings → “Reset '
           'vault”, uninstall the app, or delete the website data of your '
           'browser for the web app.',
     ]),
-    LegalSection('10. Your rights', [
+    LegalSection('11. Your rights', [
       'Under the GDPR you have the right of access, rectification, erasure, '
           'restriction of processing, data portability and objection, as '
           'well as the right to lodge a complaint with a data protection '
@@ -244,5 +272,5 @@ abstract final class PrivacyTextEn {
     ]),
   ];
 
-  static const updated = 'As of: November 4, 2026';
+  static const updated = 'As of: December 19, 2026';
 }
