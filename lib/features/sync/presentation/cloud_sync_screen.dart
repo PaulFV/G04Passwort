@@ -210,6 +210,11 @@ class _StatusCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             TextButton.icon(
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: Text(tr('Weitere Personen einladen')),
+              onPressed: () => context.push(Routes.syncSetup),
+            ),
+            TextButton.icon(
               icon: const Icon(Icons.link_off_rounded),
               label: Text(tr('Synchronisation beenden')),
               onPressed: () async {
