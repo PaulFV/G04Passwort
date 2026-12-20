@@ -192,6 +192,9 @@ class SyncController extends Notifier<SyncState> {
     return result;
   }
 
+  /// Address of the connected server (null when not connected).
+  Future<String?> serverUrl() async => (await _engine.loadConfig())?.url;
+
   /// Stops the synchronisation on this device (server data is kept).
   Future<void> disconnect() async {
     _stop();

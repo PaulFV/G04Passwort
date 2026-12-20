@@ -50,6 +50,9 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   /// Invitation the web app was opened with (pre-filled, never connected
   /// automatically).
   SyncInvite? _invite;
+
+  /// This device is already connected: the screen only creates invitations.
+  bool _connected = false;
   bool _busy = false;
 
   @override
@@ -62,6 +65,15 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     final invite = SyncInvite.fromLaunch();
     SyncInvite.consume();
     if (invite != null) _applyInvite(invite);
+    _connected = ref.read(syncControllerProvider).configured;
+    if (_connected) {
+      // The invitations carry the address of the server this device uses.
+      ref.read(syncControllerProvider.notifier).serverUrl().then((url) {
+        if (mounted && url != null) {
+          setState(() => _url.text = url.replaceAll(RegExp(r'/+$'), ''));
+        }
+      });
+    }
   }
 
   void _applyInvite(SyncInvite invite) {
@@ -425,10 +437,24 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       color: AppColors.textSecondary,
     );
     return G04Scaffold(
-      title: tr('Synology verbinden'),
+      title: _connected
+          ? tr('Weitere Personen einladen')
+          : tr('Synology verbinden'),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
+          if (_connected)
+            GlassCard(
+              child: Text(
+                tr(
+                  'Dieses Gerät ist bereits mit {host} verbunden. Hier '
+                  'erzeugst du die Einladungen für weitere Personen.',
+                  {'host': ref.watch(syncControllerProvider).host ?? ''},
+                ),
+                style: muted,
+              ),
+            )
+          else ...[
           SectionHeader(tr('1. Dieses Gerät verbinden')),
           Form(
             key: _form,
@@ -550,11 +576,17 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
               ),
             ),
           ),
-          SectionHeader(tr('2. Nur für den Besitzer der Synology')),
+          ],
+          SectionHeader(
+            _connected
+                ? tr('Server und weitere Personen')
+                : tr('2. Nur für den Besitzer der Synology'),
+          ),
           GlassCard(
             child: Theme(
               data: context.theme.copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
+                initiallyExpanded: _connected,
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: EdgeInsets.zero,
                 shape: const Border(),
