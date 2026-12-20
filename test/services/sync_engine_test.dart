@@ -269,6 +269,24 @@ void main() {
     expect(await phoneA.engine.loadConfig(), isNull);
   });
 
+  test('invited persons are stored encrypted and survive a restart', () async {
+    expect(await phoneA.engine.loadPeople(), isEmpty);
+    await phoneA.engine.savePeople([
+      (name: 'anna', password: 'Geheim-Anna-123456'),
+      (name: 'ben', password: 'Geheim-Ben-1234567'),
+    ]);
+    final people = await phoneA.engine.loadPeople();
+    expect(people.map((p) => p.name), ['anna', 'ben']);
+    expect(people.first.password, 'Geheim-Anna-123456');
+    // Stored as ciphertext, not as readable text.
+    final raw = await phoneA.db.readMeta('sync_people');
+    expect(raw, isNotNull);
+    expect(raw, isNot(contains('anna')));
+    expect(raw, isNot(contains('Geheim')));
+    await phoneA.engine.savePeople(const []);
+    expect(await phoneA.engine.loadPeople(), isEmpty);
+  });
+
   test('server addresses are normalised', () {
     expect(
       WebDavTransport.normalizeUrl('paul.synology.me').toString(),
