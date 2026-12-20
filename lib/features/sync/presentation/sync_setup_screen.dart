@@ -80,7 +80,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     _invite = invite;
     _url.text = invite.server;
     _user.text = invite.user;
-    _password.clear();
+    _password.text = invite.password ?? '';
   }
 
   /// A pasted invitation link (or a message containing one) fills the form.
@@ -108,9 +108,10 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     final link = SyncInvite(server: server, user: name).toUri();
     await _copyText(
       tr(
-        'Einladung zu G04Passwort für {name}:\n{link}\nDas Server-Passwort '
-        'bekommst du getrennt von mir.',
-        {'name': name, 'link': link},
+        'Einladung zu G04Passwort für {name}:\n{link}\n'
+        'Server-Passwort: {password}\n'
+        'Füge diese ganze Nachricht in der App ein und lösche sie danach.',
+        {'name': name, 'link': link, 'password': extra.password.text},
       ),
     );
   }
@@ -492,7 +493,10 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                                 'Verbinde dich nur, wenn die Einladung von '
                                 'jemandem kommt, dem du vertraust.',
                                 {'user': _invite!.user, 'host': _invite!.host},
-                              ),
+                              ) +
+                                  (_invite!.password == null
+                                      ? ''
+                                      : ' ${tr('Das Server-Passwort ist schon eingetragen.')}'),
                               style: context.text.bodySmall,
                             ),
                           ),

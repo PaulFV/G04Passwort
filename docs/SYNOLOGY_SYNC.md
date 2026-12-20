@@ -128,8 +128,13 @@ der Synology kannst die Tresore der anderen nicht lesen.
 Wenn dein Gerät schon verbunden ist, erreichst du diesen Bereich über
 **Mehr → Cloud Sync → „Weitere Personen einladen“**.
 Das kopiert einen Link mit Server-Adresse und Benutzername (nie mit Passwort)
-in eine kurze Nachricht. Schick sie der Person (z. B. per WhatsApp) und das
-Server-Passwort **getrennt** dazu. Die Person kann den Link
+in eine kurze Nachricht. Die Nachricht enthält auch das Server-Passwort, aber
+als eigene Zeile und **nicht im Link**, damit es nicht im Browserverlauf
+landet. Schick sie der Person (z. B. per WhatsApp). Die Person fügt die **ganze
+Nachricht** ein, dann sind Adresse, Benutzername und Passwort ausgefüllt, und
+sie tippt nur noch auf „Verbinden“. Danach sollte sie die Nachricht löschen
+(das Server-Passwort schützt nur den Zugang zum Server, die Daten bleiben mit
+dem Master-Passwort verschlüsselt). Die Person kann den Link
 
 - in der installierten App unter „1. Dieses Gerät verbinden“ ins Feld
   **„Einladungs-Link einfügen“** einfügen (empfohlen auf dem iPhone), oder
