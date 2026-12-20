@@ -195,6 +195,19 @@ class SyncController extends Notifier<SyncState> {
   /// Address of the connected server (null when not connected).
   Future<String?> serverUrl() async => (await _engine.loadConfig())?.url;
 
+  /// Server login of this device (null when not connected).
+  Future<({String username, String password})?> ownLogin() async {
+    final c = await _engine.loadConfig();
+    return c == null ? null : (username: c.username, password: c.password);
+  }
+
+  /// Persons the owner invited, kept encrypted on this device.
+  Future<List<({String name, String password})>> loadPeople() =>
+      _engine.loadPeople();
+
+  Future<void> savePeople(List<({String name, String password})> people) =>
+      _engine.savePeople(people);
+
   /// Stops the synchronisation on this device (server data is kept).
   Future<void> disconnect() async {
     _stop();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +57,9 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
   bool _connected = false;
   bool _busy = false;
 
+  /// The saved persons were read (nothing is written before that).
+  bool _peopleLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +71,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
     SyncInvite.consume();
     if (invite != null) _applyInvite(invite);
     _connected = ref.read(syncControllerProvider).configured;
+    _loadSaved();
     if (_connected) {
       // The invitations carry the address of the server this device uses.
       ref.read(syncControllerProvider.notifier).serverUrl().then((url) {
@@ -74,6 +80,54 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
         }
       });
     }
+  }
+
+  /// Restores the invited persons (and the server login of this device as
+  /// default for the main user) from the encrypted storage.
+  Future<void> _loadSaved() async {
+    final sync = ref.read(syncControllerProvider.notifier);
+    try {
+      final people = await sync.loadPeople();
+      final login = await sync.ownLogin();
+      if (!mounted) return;
+      setState(() {
+        for (final p in people) {
+          if (_extras.length >= SynologySetup.maxExtraUsers) break;
+          _extras.add(_newExtra(p.name, p.password));
+        }
+        _peopleLoaded = true;
+        if (login != null &&
+            _adminPassword.text.isEmpty &&
+            login.username.toLowerCase() == _adminUser.text.trim().toLowerCase()) {
+          _adminPassword.text = login.password;
+        }
+      });
+    } on Object {
+      if (mounted) setState(() => _peopleLoaded = true);
+    }
+  }
+
+  _ExtraUser _newExtra(String name, String password) {
+    final extra = _ExtraUser(
+      TextEditingController(text: name),
+      TextEditingController(text: password),
+    );
+    extra.name.addListener(_savePeople);
+    return extra;
+  }
+
+  /// Keeps the list of persons on this device (encrypted).
+  void _savePeople() {
+    if (!_peopleLoaded) return;
+    final people = [
+      for (final e in _extras)
+        (name: e.name.text.trim(), password: e.password.text),
+    ];
+    unawaited(
+      ref.read(syncControllerProvider.notifier).savePeople(people).catchError(
+        (Object _) {},
+      ),
+    );
   }
 
   void _applyInvite(SyncInvite invite) {
@@ -187,17 +241,14 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
       n++;
     }
     setState(() {
-      _extras.add(
-        _ExtraUser(
-          TextEditingController(text: 'person$n'),
-          TextEditingController(text: _randomPassword()),
-        ),
-      );
+      _extras.add(_newExtra('person$n', _randomPassword()));
     });
+    _savePeople();
   }
 
   void _removeExtra(_ExtraUser extra) {
     setState(() => _extras.remove(extra));
+    _savePeople();
     // The field of the removed person is still in this frame's widget tree.
     WidgetsBinding.instance.addPostFrameCallback((_) => extra.dispose());
   }
@@ -659,7 +710,8 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
                             'Jede Person bekommt einen eigenen Zugang und '
                             'einen getrennten Tresor. Niemand sieht die Daten '
                             'der anderen. Gib jeder Person ihren '
-                            'Benutzernamen und ihr Server-Passwort.',
+                            'Benutzernamen und ihr Server-Passwort. Die Liste '
+                            'wird verschlüsselt auf diesem Gerät gespeichert.',
                           ),
                           style: muted,
                         ),

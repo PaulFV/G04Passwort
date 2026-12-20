@@ -909,8 +909,8 @@ const Map<String, String> kEn = {
       'This user name is already in use',
   'Weitere Personen (optional)':
       'More people (optional)',
-  'Jede Person bekommt einen eigenen Zugang und einen getrennten Tresor. Niemand sieht die Daten der anderen. Gib jeder Person ihren Benutzernamen und ihr Server-Passwort.':
-      'Each person gets their own login and a separate vault. Nobody can see anyone else’s data. Give each person their user name and server password.',
+  'Jede Person bekommt einen eigenen Zugang und einen getrennten Tresor. Niemand sieht die Daten der anderen. Gib jeder Person ihren Benutzernamen und ihr Server-Passwort. Die Liste wird verschlüsselt auf diesem Gerät gespeichert.':
+      'Each person gets their own login and a separate vault. Nobody can see anyone else’s data. Give each person their user name and server password. The list is stored encrypted on this device.',
   'Person hinzufügen':
       'Add person',
   'Einladung übernommen':

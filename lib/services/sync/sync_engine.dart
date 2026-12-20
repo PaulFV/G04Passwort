@@ -198,6 +198,8 @@ class SyncEngine {
   static const filesFolder = '$folder/files';
   static const _configKey = 'sync_config';
   static const _configAad = 'g04passwort:sync-config:v1';
+  static const _peopleKey = 'sync_people';
+  static const _peopleAad = 'g04passwort:sync-people:v1';
   static const _keyAad = 'g04passwort:sync-key:v1';
   static const _checkPlain = 'g04passwort:sync-check:v1';
 
@@ -236,6 +238,42 @@ class SyncEngine {
       aad: _configAad,
     ),
   );
+
+  /// The additional persons the owner invited (name and server password),
+  /// stored encrypted with the vault key so invitations can be copied again.
+  Future<List<({String name, String password})>> loadPeople() async {
+    final raw = await _db.readMeta(_peopleKey);
+    if (raw == null) return const [];
+    try {
+      final json =
+          await _crypto.decryptJson(raw, _auth.requireKey(), aad: _peopleAad);
+      return [
+        for (final p in (json['people'] as List? ?? const []))
+          (
+            name: (p as Map)['n'] as String,
+            password: p['p'] as String,
+          ),
+      ];
+    } on Object {
+      return const [];
+    }
+  }
+
+  Future<void> savePeople(List<({String name, String password})> people) async {
+    if (people.isEmpty) return _db.deleteMeta(_peopleKey);
+    await _db.writeMeta(
+      _peopleKey,
+      await _crypto.encryptJson(
+        {
+          'people': [
+            for (final p in people) {'n': p.name, 'p': p.password},
+          ],
+        },
+        _auth.requireKey(),
+        aad: _peopleAad,
+      ),
+    );
+  }
 
   /// Stops syncing on this device. The data on the server is kept.
   Future<void> disconnect() => _db.deleteMeta(_configKey);
