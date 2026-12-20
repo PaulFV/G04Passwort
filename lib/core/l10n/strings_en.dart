@@ -495,6 +495,16 @@ const Map<String, String> kEn = {
       'Face ID / passkey enabled',
   'Biometrie aktiviert':
       'Biometrics enabled',
+  'Face ID / Fingerabdruck':
+      'Face ID / fingerprint',
+  '{name} einschalten?':
+      'Turn on {name}?',
+  'Damit entsperrst du deinen Tresor künftig schneller – ohne das Master-Passwort einzutippen. Das Master-Passwort bleibt als Ersatz bestehen. Du kannst das jederzeit unter Mehr › Einstellungen ändern.':
+      'This unlocks your vault faster from now on, without typing the master password. The master password stays as a fallback. You can change this at any time under More › Settings.',
+  'Später':
+      'Later',
+  'Einschalten':
+      'Turn on',
   'Systemsprache':
       'System language',
   'Wie auf deinem Gerät eingestellt':

@@ -9,6 +9,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/responsive.dart';
 import '../../features/auth/application/auth_controller.dart';
+import '../../features/auth/presentation/biometric_flow.dart';
 import '../routes.dart';
 
 /// Destinations of the bottom navigation (as on the design board).
@@ -75,9 +76,11 @@ class AppShell extends ConsumerWidget {
         ),
       );
     }
-    return CallbackShortcuts(
-      bindings: shortcuts,
-      child: Focus(autofocus: true, child: scaffold),
+    return BiometricOfferHost(
+      child: CallbackShortcuts(
+        bindings: shortcuts,
+        child: Focus(autofocus: true, child: scaffold),
+      ),
     );
   }
 }
