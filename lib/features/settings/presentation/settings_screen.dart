@@ -15,6 +15,7 @@ import '../../../widgets/feature_icon.dart';
 import '../../../widgets/g04_scaffold.dart';
 import '../../../widgets/glass_card.dart';
 import '../../auth/application/auth_controller.dart';
+import '../../auth/presentation/biometric_flow.dart';
 import '../../profile/presentation/profile_screen.dart' show ProfileAvatar;
 import '../application/settings_controller.dart';
 
@@ -170,7 +171,7 @@ class SettingsScreen extends ConsumerWidget {
               value: s.biometricEnabled,
               onChanged: !auth.biometricHardware
                   ? null
-                  : (v) => _toggleBiometric(context, ref, v),
+                  : (v) => runBiometricToggle(context, ref, v),
             ),
           ),
           GlassTile(
@@ -251,66 +252,6 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-}
-
-/// Switches biometric unlock on/off. Must start the prompt synchronously –
-/// the web app's passkey dialog needs the user's tap.
-Future<void> _toggleBiometric(
-  BuildContext context,
-  WidgetRef ref,
-  bool enabled,
-) async {
-  final auth = ref.read(authControllerProvider.notifier);
-  var result = await auth.setBiometricEnabled(enabled);
-  if (result.needsConfirmation) {
-    if (!context.mounted) return auth.cancelBiometricSetup();
-    result =
-        await showDialog<BiometricSetup>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialogContext) => AlertDialog(
-            icon: const Icon(
-              Icons.face_retouching_natural_rounded,
-              size: 40,
-              color: AppColors.neonBlueLight,
-            ),
-            title: Text(tr('Fast fertig')),
-            content: Text(
-              tr('Der Passkey wurde angelegt. Bestätige jetzt einmal mit '
-      'Face ID / Fingerabdruck, um das Entsperren zu aktivieren.'),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  auth.cancelBiometricSetup();
-                  Navigator.pop(dialogContext);
-                },
-                child: Text(tr('Abbrechen')),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: () async {
-                  final r = await auth.confirmBiometricSetup();
-                  if (dialogContext.mounted) Navigator.pop(dialogContext, r);
-                },
-                child: Text(tr('Bestätigen')),
-              ),
-            ],
-          ),
-        ) ??
-        const BiometricSetup.failed(null);
-  }
-  if (!context.mounted) return;
-  if (result.ok) {
-    if (enabled) {
-      context.showSnack(
-        kIsWeb ? tr('Face ID / Passkey aktiviert') : tr('Biometrie aktiviert'),
-        icon: Icons.verified_user_rounded,
-      );
-    }
-  } else if (result.error != null) {
-    context.showError(result.error!);
   }
 }
 

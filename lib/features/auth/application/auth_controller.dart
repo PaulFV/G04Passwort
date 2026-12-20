@@ -42,6 +42,7 @@ class AuthState {
     this.biometricKind = BiometricKind.none,
     this.passwordHint,
     this.lockedManually = false,
+    this.offerBiometric = false,
   });
 
   final AuthStatus status;
@@ -49,6 +50,10 @@ class AuthState {
   /// The user locked the vault himself (lock button) – the login screen
   /// then waits instead of starting Face ID right away.
   final bool lockedManually;
+
+  /// A vault was just created: ask once whether Face ID / biometrics
+  /// should be switched on.
+  final bool offerBiometric;
   final bool busy;
   final String? error;
   final int failedAttempts;
@@ -69,6 +74,7 @@ class AuthState {
     BiometricKind? biometricKind,
     String? passwordHint,
     bool? lockedManually,
+    bool? offerBiometric,
   }) => AuthState(
     status: status ?? this.status,
     busy: busy ?? this.busy,
@@ -78,6 +84,7 @@ class AuthState {
     biometricKind: biometricKind ?? this.biometricKind,
     passwordHint: passwordHint ?? this.passwordHint,
     lockedManually: lockedManually ?? this.lockedManually,
+    offerBiometric: offerBiometric ?? this.offerBiometric,
   );
 }
 
@@ -219,6 +226,7 @@ class AuthController extends Notifier<AuthState> {
         lockedManually: false,
         busy: false,
         passwordHint: hint,
+        offerBiometric: state.biometricHardware,
       );
       return true;
     } on Object catch (e) {
@@ -228,6 +236,11 @@ class AuthController extends Notifier<AuthState> {
       );
       return false;
     }
+  }
+
+  /// The biometric offer after vault creation was shown (or skipped).
+  void consumeBiometricOffer() {
+    if (state.offerBiometric) state = state.copyWith(offerBiometric: false);
   }
 
   /// Remaining lockout or `null`.
