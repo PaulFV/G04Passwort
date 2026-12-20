@@ -13,8 +13,8 @@ Web-App) ihren Tresor über deine Synology ab – zu Hause und unterwegs.
   aus dem Synology-Paketzentrum kann das nicht. Deshalb läuft ein kleiner,
   fertiger WebDAV-Server ([hacdias/webdav](https://github.com/hacdias/webdav))
   als Container, der nur Anfragen von der G04Passwort-App annimmt.
-- Von außen erreichbar ist nur dieser Sync-Dienst über HTTPS (Port 443) – nicht
-  die DSM-Oberfläche.
+- Von außen erreichbar ist nur dieser Sync-Dienst über HTTPS (Port 443 oder, wenn
+  der belegt ist, z. B. 7443) – nicht die DSM-Oberfläche.
 
 Getestet für DSM 7.2 (z. B. DS916+). Benötigt das Paket **Container Manager**.
 
@@ -30,7 +30,18 @@ Getestet für DSM 7.2 (z. B. DS916+). Benötigt das Paket **Container Manager**.
 Falls kein Zertifikat erstellt wurde: **Systemsteuerung → Sicherheit →
 Zertifikat → Hinzufügen → Neues Zertifikat → Von Let's Encrypt** mit dem
 Domainnamen `paul-g04.synology.me`. Meldet DSM, dass Port 80 erreichbar sein
-muss, gib ihn in der FritzBox kurz frei (Schritt 4) und danach wieder zu.
+muss, gib ihn in der FritzBox frei (Schritt 4). **Lass ihn offen**: Let's Encrypt
+erneuert das Zertifikat etwa alle 60 Tage über Port 80.
+
+> **Alternative: MyFRITZ-Adresse.** Hast du eine FritzBox, kannst du statt der
+> Synology-DDNS den MyFRITZ-Namen (`<kennung>.myfritz.net`, FritzBox →
+> Internet → MyFRITZ-Konto) verwenden und dafür ein Let's-Encrypt-Zertifikat
+> erstellen. Das ist nötig, wenn die Synology-DDNS eine andere (veraltete)
+> IP meldet als die FritzBox. Das ist z. B. der Fall, wenn im Netz noch ein
+> zweiter Router eines anderen Anbieters hängt. Pro Synology ist nur ein
+> DDNS-Hostname möglich. Ein zweiter Name geht nicht.
+> Das DDNS-Standardzertifikat bleibt unverändert; das neue Zertifikat weist
+> du nur der Reverse-Proxy-Regel zu (Schritt 3).
 
 ## Schritt 2 – Sync-Server als Container
 
@@ -160,18 +171,38 @@ löschst.
 1. **Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy → Erstellen**
 2. Beschreibung: `G04Passwort Sync`
 3. **Quelle:** Protokoll `HTTPS`, Hostname `paul-g04.synology.me`, Port `443`
+   (oder `7443`, siehe Schritt 4)
 4. **Ziel:** Protokoll `HTTP`, Hostname `localhost`, Port `6065`
-5. Speichern.
-6. **Systemsteuerung → Sicherheit → Zertifikat → Einstellungen**: beim Dienst
+5. **Benutzerdefinierte Kopfzeile:** HSTS aus (nicht nötig).
+6. Speichern.
+7. **Systemsteuerung → Sicherheit → Zertifikat → Einstellungen**: beim Dienst
    `paul-g04.synology.me` (Reverse Proxy) das Let's-Encrypt-Zertifikat wählen.
 
-Test im Browser: `https://paul-g04.synology.me/__webdav__/health` zeigt `OK`.
+Test im Browser: `https://paul-g04.synology.me/__webdav__/health` zeigt `OK`
+(bei Port 7443: `https://paul-g04.synology.me:7443/__webdav__/health`).
 
-## Schritt 4 – FritzBox: Port 443 freigeben
+## Schritt 4 – FritzBox: Port freigeben
 
 **Internet → Freigaben → Portfreigaben → Gerät für Freigaben hinzufügen** →
 Synology auswählen → **Neue Freigabe → Portfreigabe**: HTTPS, Port 443 an
-Port 443 der Synology. Speichern.
+Port 443 der Synology. Speichern. Zusätzlich HTTP, Port 80 an Port 80 (für die
+Zertifikatserneuerung, siehe Schritt 1).
+
+> **Port 443 ist schon belegt?** Hat die FritzBox ihren **eigenen Fernzugriff**
+> auf Port 443 eingeschaltet (Internet → Freigaben → FRITZ!Box-Dienste), lässt
+> sich die Freigabe für die Synology nicht aktivieren (Fehlercode 1, die Freigabe
+> wird nicht grün). Zwei Auswege:
+>
+> - Den Fernzugriff der FritzBox auf einen anderen Port legen (z. B. 8443) und
+>   danach Port 443 für die Synology freigeben.
+> - Oder bei der Synology einen anderen Außenport nehmen, z. B. **7443** auf
+>   Port 7443 der Synology (IPv4 und IPv6). Dann lautet die Server-Adresse in
+>   der App `https://<name>:7443`, und der Reverse-Proxy-Port in Schritt 3 ist
+>   ebenfalls 7443.
+>
+> Die „Selbstständige Portfreigabe“ (UPnP) der Synology besser abschalten.
+> Sie öffnet viele zusätzliche Ports (FTP, NFS, VPN …). Das Abschalten ist
+> eine Sicherheitsmaßnahme, die du nach dem erfolgreichen Test erledigst.
 
 > Hast du einen Anschluss ohne eigene IPv4-Adresse (DS-Lite, oft bei Kabel/
 > Glasfaser), funktioniert die Freigabe nur über IPv6. Dann in DSM bei DDNS
@@ -199,7 +230,8 @@ sind die Einträge da und alles gleicht sich automatisch ab:
 |---|---|
 | „Server nicht erreichbar …“ | Adresse falsch, Container läuft nicht, Reverse Proxy/Zertifikat fehlt, Portfreigabe fehlt. Test: `…/__webdav__/health` im Browser. |
 | „Benutzername oder Passwort für den Server ist falsch.“ | Server-Zugangsdaten stimmen nicht mit dem Projekt überein. |
-| „Das Master-Passwort ist falsch.“ | Beim zweiten Gerät das Master-Passwort des *ersten* Geräts eingeben. Wurde es dort geändert, gilt das neue. |
+| „Das Master-Passwort ist falsch.“ | Beim zweiten Gerät das Master-Passwort des *ersten* Geräts eingeben. Wurde es dort geändert, gilt das neue. Hast du die App gelöscht und neu installiert, ist der lokale Tresor weg; die einzige Kopie liegt dann verschlüsselt auf dem Server und lässt sich nur mit dem Master-Passwort öffnen, das beim ersten Hochladen galt. Das Server-Passwort ist ein anderes und hilft hier nicht. |
+| Ladekreis dreht lange | Das Prüfen des Master-Passworts (Argon2/PBKDF2) kann auf dem Handy bis zu 30 Sekunden dauern. |
 | „… gehören zu einem anderen Tresor“ | Auf dem Server liegt ein anderer Tresor. Ordner `G04Passwort` im Volume löschen oder Synchronisation neu einrichten. |
 
 ## Datenformat (für Interessierte)
