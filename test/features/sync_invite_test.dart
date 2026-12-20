@@ -4,6 +4,18 @@ import 'package:g04passwort/features/sync/sync_invite.dart';
 void main() {
   const server = 'https://sv2jzxy1epmig64x.myfritz.net:7443';
 
+  test('ganze Nachricht liefert auch das Server-Passwort', () {
+    final link = const SyncInvite(server: server, user: 'anna').toUri();
+    final de = SyncInvite.tryParse(
+      'Einladung für anna:\n$link\nServer-Passwort: AbC123xyz789\nLösche sie.',
+    );
+    expect(de?.password, 'AbC123xyz789');
+    final en = SyncInvite.tryParse('$link\nServer password: QwE456\n');
+    expect(en?.password, 'QwE456');
+    // Der Link allein enthält kein Passwort.
+    expect(SyncInvite.tryParse(link.toString())?.password, isNull);
+  });
+
   test('Einladungs-Link enthält Server und Benutzername, kein Passwort', () {
     final link = const SyncInvite(server: server, user: 'anna').toUri();
     expect(link.toString(), startsWith(SyncInvite.appUrl));

@@ -907,8 +907,10 @@ const Map<String, String> kEn = {
       'Invitation applied',
   'Trage zuerst unter „1. Dieses Gerät verbinden“ die Server-Adresse ein.':
       'First enter the server address under “1. Connect this device”.',
-  'Einladung zu G04Passwort für {name}:\n{link}\nDas Server-Passwort bekommst du getrennt von mir.':
-      'Invitation to G04Passwort for {name}:\n{link}\nI will send you the server password separately.',
+  'Einladung zu G04Passwort für {name}:\n{link}\nServer-Passwort: {password}\nFüge diese ganze Nachricht in der App ein und lösche sie danach.':
+      'Invitation to G04Passwort for {name}:\n{link}\nServer password: {password}\nPaste this whole message into the app and delete it afterwards.',
+  'Das Server-Passwort ist schon eingetragen.':
+      'The server password is already filled in.',
   'Einladung für {user} auf {host}. Gib das Server-Passwort ein, das du bekommen hast. Verbinde dich nur, wenn die Einladung von jemandem kommt, dem du vertraust.':
       'Invitation for {user} on {host}. Enter the server password you received. Only connect if the invitation comes from someone you trust.',
   'Einladungs-Link einfügen (optional)':
@@ -917,6 +919,10 @@ const Map<String, String> kEn = {
       'Copy invitation',
   'Weitere Personen einladen':
       'Invite more people',
+  'Ich bin der Besitzer der Synology':
+      'I am the owner of the Synology',
+  'Zeigt die Server-Einrichtung und die Einladungen für weitere Personen. Nur nötig, wenn du den Server verwaltest.':
+      'Shows the server set-up and the invitations for more people. Only needed if you manage the server.',
   'Dieses Gerät ist bereits mit {host} verbunden. Hier erzeugst du die Einladungen für weitere Personen.':
       'This device is already connected to {host}. Here you create the invitations for more people.',
   'Server und weitere Personen':

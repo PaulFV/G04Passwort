@@ -47,6 +47,7 @@ class AppSettings {
     this.displayName = '',
     this.email = '',
     this.syncProviders = const {},
+    this.syncOwner = false,
     this.lastBackupAt,
   });
 
@@ -70,6 +71,7 @@ class AppSettings {
     email: j['email'] as String? ?? '',
     syncProviders: (j['syncProviders'] as Map<String, dynamic>? ?? const {})
         .map((k, v) => MapEntry(k, v as bool)),
+    syncOwner: j['syncOwner'] as bool? ?? false,
     lastBackupAt: j['lastBackupAt'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(j['lastBackupAt'] as int),
@@ -100,6 +102,10 @@ class AppSettings {
 
   /// Enabled state per cloud sync provider id.
   final Map<String, bool> syncProviders;
+
+  /// The person manages the Synology: shows the server set-up and the
+  /// invitations for more people in the sync screens.
+  final bool syncOwner;
   final DateTime? lastBackupAt;
 
   static String durationLabel(int seconds) {
@@ -126,6 +132,7 @@ class AppSettings {
     String? displayName,
     String? email,
     Map<String, bool>? syncProviders,
+    bool? syncOwner,
     DateTime? lastBackupAt,
   }) => AppSettings(
     onboardingDone: onboardingDone ?? this.onboardingDone,
@@ -143,6 +150,7 @@ class AppSettings {
     displayName: displayName ?? this.displayName,
     email: email ?? this.email,
     syncProviders: syncProviders ?? this.syncProviders,
+    syncOwner: syncOwner ?? this.syncOwner,
     lastBackupAt: lastBackupAt ?? this.lastBackupAt,
   );
 
@@ -162,6 +170,7 @@ class AppSettings {
     'displayName': displayName,
     'email': email,
     'syncProviders': syncProviders,
+    if (syncOwner) 'syncOwner': syncOwner,
     if (lastBackupAt != null)
       'lastBackupAt': lastBackupAt!.millisecondsSinceEpoch,
   };

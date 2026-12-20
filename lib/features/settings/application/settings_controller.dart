@@ -64,6 +64,9 @@ class SettingsController extends Notifier<AppSettings> {
     state.copyWith(syncProviders: {...state.syncProviders, id: enabled}),
   );
 
+  Future<void> setSyncOwner(bool value) =>
+      _update(state.copyWith(syncOwner: value));
+
   Future<void> markBackupDone() =>
       _update(state.copyWith(lastBackupAt: DateTime.now()));
 }

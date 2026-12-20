@@ -4,14 +4,17 @@ import '../../services/sync/sync_transport.dart';
 import 'synology_setup.dart';
 
 /// An invitation to a person's access on the sync server: server address and
-/// user name – **never** the password, which is handed over separately.
+/// user name, optionally the server password.
 ///
 /// Link: `https://paulfv.github.io/G04Passwort/?sync=<server>&user=<name>`.
-/// Opening it only pre-fills the "connect this device" form; nothing is
-/// connected before the person enters the server password and taps "Verbinden".
+/// The link never contains the password: it is a separate line of the
+/// invitation message (`Server-Passwort: …`), so it does not end up in a
+/// browser address bar, history or a web server log. Opening the link only
+/// pre-fills the form; pasting the whole message also fills in the password.
+/// Nothing is connected before the person taps "Verbinden".
 @immutable
 class SyncInvite {
-  const SyncInvite({required this.server, required this.user});
+  const SyncInvite({required this.server, required this.user, this.password});
 
   /// Address of the web app the link opens.
   static const appUrl = 'https://paulfv.github.io/G04Passwort/';
@@ -19,6 +22,9 @@ class SyncInvite {
   /// Server address as the person types it (e.g. `https://name.example:7443`).
   final String server;
   final String user;
+
+  /// Server password from the invitation message (null for a bare link).
+  final String? password;
 
   /// Host name shown to the person so they can recognise the server.
   String get host => WebDavTransport.normalizeUrl(server).host;
@@ -42,13 +48,22 @@ class SyncInvite {
       try {
         final target = WebDavTransport.normalizeUrl(server);
         if (target.scheme != 'https') continue;
-        return SyncInvite(server: server.trim(), user: user);
+        return SyncInvite(
+          server: server.trim(),
+          user: user,
+          password: _passwordRe.firstMatch(text)?[1],
+        );
       } on Object {
         continue;
       }
     }
     return null;
   }
+
+  static final _passwordRe = RegExp(
+    r'(?:Server-Passwort|Server password):\s*(\S+)',
+    caseSensitive: false,
+  );
 
   // --- Invitation in the address the web app was opened with ----------------
 
