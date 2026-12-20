@@ -917,6 +917,10 @@ const Map<String, String> kEn = {
       'Copy invitation',
   'Weitere Personen einladen':
       'Invite more people',
+  'Ich bin der Besitzer der Synology':
+      'I am the owner of the Synology',
+  'Zeigt die Server-Einrichtung und die Einladungen für weitere Personen. Nur nötig, wenn du den Server verwaltest.':
+      'Shows the server set-up and the invitations for more people. Only needed if you manage the server.',
   'Dieses Gerät ist bereits mit {host} verbunden. Hier erzeugst du die Einladungen für weitere Personen.':
       'This device is already connected to {host}. Here you create the invitations for more people.',
   'Server und weitere Personen':

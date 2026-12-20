@@ -13,6 +13,7 @@ import '../../../widgets/feature_icon.dart';
 import '../../../widgets/g04_scaffold.dart';
 import '../../../widgets/glass_card.dart';
 import '../../../widgets/neon_button.dart';
+import '../../settings/application/settings_controller.dart';
 import '../application/sync_controller.dart';
 
 /// Cloud-Synchronisation (design screen 13).
@@ -26,6 +27,9 @@ class CloudSyncScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sync = ref.watch(syncControllerProvider);
     final providers = ref.watch(cloudSyncProvidersProvider);
+    final owner = ref.watch(
+      settingsControllerProvider.select((s) => s.syncOwner),
+    );
 
     return G04Scaffold(
       title: tr('Cloud-Synchronisation'),
@@ -56,7 +60,7 @@ class CloudSyncScreen extends ConsumerWidget {
             ),
           ),
           if (sync.configured)
-            _StatusCard(sync: sync)
+            _StatusCard(sync: sync, owner: owner)
           else ...[
             SectionHeader(tr('Anbieter')),
             for (final p in providers)
@@ -71,6 +75,20 @@ class CloudSyncScreen extends ConsumerWidget {
                     : null,
               ),
           ],
+          GlassTile(
+            icon: Icons.admin_panel_settings_outlined,
+            title: tr('Ich bin der Besitzer der Synology'),
+            subtitle: tr(
+              'Zeigt die Server-Einrichtung und die Einladungen für weitere '
+              'Personen. Nur nötig, wenn du den Server verwaltest.',
+            ),
+            trailing: Switch(
+              value: owner,
+              onChanged: ref
+                  .read(settingsControllerProvider.notifier)
+                  .setSyncOwner,
+            ),
+          ),
           SectionHeader(tr('So funktioniert es')),
           GlassCard(
             child: Column(
@@ -129,9 +147,10 @@ class CloudSyncScreen extends ConsumerWidget {
 }
 
 class _StatusCard extends ConsumerWidget {
-  const _StatusCard({required this.sync});
+  const _StatusCard({required this.sync, required this.owner});
 
   final SyncState sync;
+  final bool owner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,11 +228,12 @@ class _StatusCard extends ConsumerWidget {
               },
             ),
             const SizedBox(height: 8),
-            TextButton.icon(
-              icon: const Icon(Icons.person_add_alt_1_rounded),
-              label: Text(tr('Weitere Personen einladen')),
-              onPressed: () => context.push(Routes.syncSetup),
-            ),
+            if (owner)
+              TextButton.icon(
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: Text(tr('Weitere Personen einladen')),
+                onPressed: () => context.push(Routes.syncSetup),
+              ),
             TextButton.icon(
               icon: const Icon(Icons.link_off_rounded),
               label: Text(tr('Synchronisation beenden')),

@@ -577,6 +577,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
             ),
           ),
           ],
+          if (ref.watch(settingsControllerProvider.select((s) => s.syncOwner))) ...[
           SectionHeader(
             _connected
                 ? tr('Server und weitere Personen')
@@ -688,6 +689,7 @@ class _SyncSetupScreenState extends ConsumerState<SyncSetupScreen> {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

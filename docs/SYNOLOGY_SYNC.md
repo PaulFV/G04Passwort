@@ -34,10 +34,13 @@ muss, gib ihn in der FritzBox kurz frei (Schritt 4) und danach wieder zu.
 
 ## Schritt 2 – Sync-Server als Container
 
-1. In der App: **Mehr → Cloud Sync → Synology / WebDAV**.
-2. Im Bereich **„2. Nur für den Besitzer der Synology“** (aufklappen) den
-   Benutzernamen lassen (`g04sync`) und **„Sicheres Passwort erzeugen“** tippen
-   (oder ein eigenes mit mindestens 12 Zeichen). Das ist das *Server*-Passwort,
+1. In der App: **Mehr → Cloud Sync**. Schalte dort den Schalter **„Ich bin der
+   Besitzer der Synology“** ein (nur du, die anderen brauchen ihn nicht) und
+   öffne **Synology / WebDAV**.
+2. Im Bildschirm „Synology verbinden“ erscheint der Bereich **„2. Nur für den
+   Besitzer der Synology“**. Klapp ihn auf, lass den Benutzernamen (`g04sync`)
+   stehen und tippe **„Sicheres Passwort erzeugen“** (oder nimm ein eigenes mit
+   mindestens 12 Zeichen). Das ist das *Server*-Passwort,
    nicht dein Master-Passwort. Notiere es – das zweite Handy braucht es.
 3. **„Projekt für die Synology anzeigen“ → Kopieren.**
 4. Auf der Synology: **Paketzentrum → Container Manager** installieren.
